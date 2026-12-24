@@ -1,5 +1,5 @@
 // Punto de entrada para Vercel (función serverless)
-import { openDb } from '../server/db.js';
+import { openDb, databaseUrl } from '../server/db.js';
 import { createApi } from '../server/app.js';
 import { send } from '../server/http.js';
 
@@ -13,7 +13,7 @@ export default async function handler(req, res) {
     return await (await ready)(req, res);
   } catch (e) {
     console.error(e);
-    const error = process.env.DATABASE_URL
+    const error = databaseUrl()
       ? 'No se pudo conectar con la base de datos. Revisa DATABASE_URL.'
       : 'Falta configurar la base de datos (variable DATABASE_URL).';
     return send(res, 503, { error });

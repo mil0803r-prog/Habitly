@@ -19,7 +19,9 @@ Abre http://localhost:3000. Sin configurar nada, los datos se guardan en la carp
 
 ## Publicarla para que otros la usen
 
-1. Crea una base de datos Postgres (Neon, Supabase o Railway) y copia su dirección en `DATABASE_URL`. Las tablas se crean solas.
+1. Crea una base de datos Postgres. Las tablas se crean solas.
+   - **Supabase desde Vercel**: Storage > Create Database > Supabase. La variable `POSTGRES_URL` se añade sola.
+   - **Otro proveedor, o Supabase por fuera**: copia la dirección en `DATABASE_URL` (en Supabase usa la del *Transaction pooler*).
 2. Elige el hosting:
    - **Servidor siempre encendido** (Railway, Render, VPS): `npm start` con `NODE_ENV=production` y `TRUST_PROXY=1`. Los recordatorios se envían solos.
    - **Vercel**: añade `DATABASE_URL` y `CRON_SECRET`, y configura un servicio que llame cada minuto a `/api/cron` con la cabecera `Authorization: Bearer <CRON_SECRET>`.
