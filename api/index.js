@@ -5,6 +5,9 @@ import { send } from '../server/http.js';
 
 let ready;
 export default async function handler(req, res) {
+  // La reescritura de vercel.json manda la ruta original en __path
+  const path = new URL(req.url, 'http://localhost').searchParams.get('__path');
+  if (path !== null) req.url = `/api/${path}`;
   try {
     ready ||= openDb().then(createApi).catch((e) => { ready = null; throw e; });
     return await (await ready)(req, res);

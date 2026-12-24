@@ -71,6 +71,26 @@ function movePill() {
   pill.style.transform = `translateY(${active.offsetTop}px)`;
 }
 
+// Comparte la dirección de la app: cada persona crea su propia cuenta
+async function invite() {
+  const url = location.origin;
+  try {
+    if (navigator.share) return await navigator.share({ title: 'Habitly', text: 'Organiza tus tareas y hábitos conmigo en Habitly', url });
+    await navigator.clipboard.writeText(url);
+    toast('Enlace copiado. Envíaselo a tus amigos.');
+  } catch (e) {
+    if (e.name !== 'AbortError') toast(`Comparte este enlace: ${url}`);
+  }
+}
+
+// En modo sin cuenta, avisa cuando el servidor ya permite crear cuentas
+async function offerAccount() {
+  const res = await fetch('/api/bootstrap').catch(() => null);
+  if (res?.status !== 401) return;
+  app.append(h('div.banner', {}, h('span', {}, 'Ya puedes crear tu cuenta. Lo que anotaste sin cuenta se queda en este dispositivo.'),
+    h('button.btn', { onclick: () => { leaveLocal(); location.reload(); } }, 'Crear cuenta')));
+}
+
 function settings() {
   formDialog({
     title: 'Ajustes',
@@ -104,6 +124,7 @@ function shell() {
     h('div.side-foot', {},
       h('button.icon', { onclick: () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'), title: 'Modo claro u oscuro' }, icon('tema')),
       h('button.icon', { onclick: settings, title: 'Ajustes y notificaciones' }, icon('ajustes')),
+      h('button.icon', { onclick: invite, title: 'Invitar amigos' }, icon('invitar')),
       h('button.icon', { title: isLocal() ? 'Salir del modo sin cuenta' : 'Cerrar sesión', onclick: () => run(async () => {
           if (isLocal()) { leaveLocal(); clearTimer(); return location.reload(); } await disablePush().catch(() => {}); await api('POST', '/auth/logout'); clearTimer(); location.reload(); }) }, icon('salir'))));
   app.replaceChildren(h('div.layout', {}, side, main),
@@ -142,6 +163,7 @@ async function start() {
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (timezone !== state.user.timezone) await api('PATCH', '/me', { timezone });
     syncPush().catch(() => {});
+    if (isLocal()) offerAccount();
   } catch (e) {
     if (e.status === 401) return loginScreen();
     app.replaceChildren(h('div.auth', {}, h('div.auth-card', {}, h('h1', {}, 'No pudimos conectar'), h('p', {}, e.message), h('button.btn', { onclick: () => start() }, 'Reintentar'),

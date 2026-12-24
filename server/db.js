@@ -8,7 +8,7 @@ export async function openDb({ url = process.env.DATABASE_URL, dataDir = '.data/
   if (url) {
     const { default: pg } = await import('pg');
     const pool = new pg.Pool({ connectionString: url, max: 5 });
-    await pool.query(schema);
+    await pool.query(`SELECT pg_advisory_xact_lock(727001);\n${schema}`);
     return { query: async (sql, params) => (await pool.query(sql, params)).rows, close: () => pool.end() };
   }
   if (process.env.VERCEL) throw new Error('Falta DATABASE_URL');

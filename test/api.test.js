@@ -6,7 +6,7 @@ import { runReminders } from '../server/reminders.js';
 
 let db, server, base;
 before(async () => {
-  db = await openDb({ url: '', dataDir: '' }); // base en memoria
+  db = await openDb({ url: process.env.TEST_DATABASE_URL || '', dataDir: '' }); // en memoria, o un Postgres real
   server = createServer(db);
   await new Promise((r) => server.listen(0, r));
   base = `http://localhost:${server.address().port}`;
