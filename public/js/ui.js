@@ -48,17 +48,18 @@ export const header = (title, ...actions) => h('header.view-head', {},
   h('div.actions', {}, actions));
 
 /** Diálogo con formulario. fields: {name,label,type,options,value,...} o un nodo propio con value() */
-export function formDialog({ title, fields, onSave, onDelete, saveLabel = 'Guardar' }) {
+export function formDialog({ title, fields, onSave, onDelete, saveLabel = 'Guardar', moreHint, moreOpen }) {
   const inputs = {};
-  const rows = fields.filter(Boolean).map((f) => {
+  const basic = [], advanced = [];
+  fields.filter(Boolean).forEach((f) => {
     let input;
     if (f.node) input = f.node;
     else if (f.type === 'select') input = h('select', { name: f.name }, f.options.map(([v, l]) => h('option', { value: v }, l)));
     else if (f.type === 'textarea') input = h('textarea', { name: f.name, rows: f.rows || 3, maxLength: f.max || 5000 });
-    else input = h('input', { name: f.name, type: f.type || 'text', required: f.required, min: f.min, max: f.max, step: f.step, maxLength: f.maxLength, placeholder: f.placeholder || '', autocomplete: 'off' });
+    else input = h('input', { name: f.name, type: f.type || 'text', required: f.required, min: f.min, max: f.max, step: f.step, maxLength: f.maxLength, placeholder: f.placeholder || '', autocomplete: 'off', autofocus: f.autofocus, 'aria-label': f.label });
     if (!f.node) input.value = f.value ?? '';
     inputs[f.name] = input;
-    return h(`${f.node ? 'div' : 'label'}.field${f.half ? '.half' : ''}`, {}, h('span', {}, f.label), input);
+    (f.advanced ? advanced : basic).push(h(`${f.node ? 'div' : 'label'}.field${f.half ? '.half' : ''}${f.big ? '.big' : ''}`, {}, h('span', {}, f.label), input));
   });
   const dialog = h('dialog.modal');
   const close = () => dialog.close();
@@ -69,13 +70,16 @@ export function formDialog({ title, fields, onSave, onDelete, saveLabel = 'Guard
   };
   dialog.append(h('form', { onsubmit: save },
     h('div.modal-head', {}, h('h2', {}, title), h('button.icon', { type: 'button', onclick: close, 'aria-label': 'Cerrar' }, '✕')),
-    h('div.fields', {}, rows),
+    h('div.fields', {}, basic,
+      // Si un campo oculto no es válido, se abre la sección para mostrarlo
+      advanced.length > 0 && h('details.more', { open: Boolean(moreOpen) }, h('summary', {}, 'Más opciones', moreHint && h('small', {}, moreHint)), h('div.fields', {}, advanced))),
     h('div.modal-foot', {},
       onDelete && h('button.btn.danger', { type: 'button', onclick: () => confirm('¿Eliminar definitivamente?') && run(async () => { await onDelete(); close(); }) }, 'Eliminar'),
       h('span.spacer'),
       h('button.btn.ghost', { type: 'button', onclick: close }, 'Cancelar'),
       h('button.btn', { type: 'submit' }, saveLabel))));
   dialog.addEventListener('close', () => dialog.remove());
+  dialog.addEventListener('invalid', (e) => { const more = e.target.closest('details'); if (more) more.open = true; }, true);
   document.body.append(dialog);
   dialog.showModal();
 }

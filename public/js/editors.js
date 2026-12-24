@@ -1,7 +1,7 @@
 import { h } from './dom.js';
 import { state, createItem, updateItem, removeItem } from './store.js';
-import { formDialog, options, CATEGORIES, confetti } from './ui.js';
-import { ymd, hhmm } from './dates.js';
+import { formDialog, options, CATEGORIES, confetti, cap, catDot } from './ui.js';
+import { ymd, hhmm, today, addDays } from './dates.js';
 
 const refOptions = (list, label, none) => [['', none], ...list.map((x) => [x.id, x[label]])];
 const category = (value) => ({ name: 'category', label: 'Área', type: 'select', options: options(CATEGORIES), value, half: true });
@@ -27,31 +27,53 @@ export async function setTaskDone(task, done, event) {
   await updateItem('tasks', task.id, { status: done ? 'done' : 'todo' });
 }
 
+/** Botones de una sola elección, con un campo opcional para otro valor */
+function chips(choices, initial, extra) {
+  let value = initial;
+  const buttons = choices.map(([v, label, mark]) => h('button', { type: 'button', onclick: () => set(v) }, mark, label));
+  const set = (v) => {
+    value = v;
+    buttons.forEach((b, i) => { b.classList.toggle('on', choices[i][0] === v); b.setAttribute('aria-pressed', choices[i][0] === v); });
+    if (extra) extra.value = v;
+  };
+  extra?.addEventListener('input', () => set(extra.value));
+  const box = h('div.chips', {}, buttons, extra);
+  set(initial);
+  box.value = () => value;
+  return box;
+}
+
 export function editTask(task = {}, defaults = {}) {
   const t = { category: 'personal', priority: 'media', status: 'todo', duration_min: 60, reminder_min: 10, repeat: 'none', subtasks: [], ...defaults, ...task };
   const start = t.start_at ? new Date(t.start_at) : null;
+  const date = start ? ymd(start) : t.due_date || (task.id ? '' : today());
   formDialog({
     title: task.id ? 'Editar tarea' : 'Nueva tarea',
+    saveLabel: task.id ? 'Guardar' : 'Crear tarea',
+    moreHint: 'recordatorio, repetir, proyecto, pasos…',
+    moreOpen: Boolean(t.notes || t.subtasks.length),
     fields: [
-      { name: 'title', label: 'Título', value: t.title, required: true, maxLength: 200 },
-      { name: 'date', label: 'Fecha', type: 'date', value: start ? ymd(start) : t.due_date, half: true },
+      { name: 'title', label: '¿Qué tienes que hacer?', placeholder: '¿Qué tienes que hacer?', value: t.title, required: true, maxLength: 200, big: true, autofocus: !task.id },
+      { name: 'date', label: 'Cuándo', node: chips([[today(), 'Hoy'], [ymd(addDays(new Date(), 1)), 'Mañana'], ['', 'Sin fecha']], date,
+        h('input', { type: 'date', name: 'date', 'aria-label': 'Otra fecha' })) },
       { name: 'time', label: 'Hora (opcional)', type: 'time', value: start ? hhmm(start) : '', half: true },
-      { name: 'duration_min', label: 'Duración (minutos)', type: 'number', min: 15, max: 1440, step: 5, value: t.duration_min, half: true },
-      { name: 'reminder_min', label: 'Recordatorio', type: 'select', half: true, value: t.reminder_min ?? '',
+      { name: 'duration_min', label: 'Duración', type: 'select', half: true, value: t.duration_min,
+        options: [...new Set([15, 30, 45, 60, 90, 120, 180, 240, t.duration_min])].sort((a, b) => a - b).map((m) => [m, m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`]) },
+      { name: 'category', label: 'Área', value: t.category, node: chips(CATEGORIES.map((c) => [c, cap(c), catDot(c)]), t.category) },
+      { name: 'reminder_min', label: 'Recordatorio', type: 'select', half: true, advanced: true, value: t.reminder_min ?? '',
         options: [['', 'Sin recordatorio'], [0, 'A la hora'], [5, '5 min antes'], [10, '10 min antes'], [30, '30 min antes'], [60, '1 hora antes'], [1440, '1 día antes']] },
-      { name: 'priority', label: 'Prioridad', type: 'select', options: options(['alta', 'media', 'baja']), value: t.priority, half: true },
-      category(t.category),
-      { name: 'status', label: 'Estado', type: 'select', options: [['todo', 'Por hacer'], ['doing', 'En curso'], ['done', 'Hecha']], value: t.status, half: true },
-      { name: 'repeat', label: 'Repetir', type: 'select', options: [['none', 'No se repite'], ['daily', 'Cada día'], ['weekly', 'Cada semana'], ['monthly', 'Cada mes']], value: t.repeat, half: true },
-      { name: 'project_id', label: 'Proyecto', type: 'select', options: refOptions(state.projects, 'name', 'Ninguno'), value: t.project_id ?? '', half: true },
-      { name: 'goal_id', label: 'Meta', type: 'select', options: refOptions(state.goals, 'title', 'Ninguna'), value: t.goal_id ?? '', half: true },
-      { name: 'subtasks', label: 'Pasos', node: subtaskEditor(t.subtasks) },
-      { name: 'notes', label: 'Detalles', type: 'textarea', value: t.notes },
+      { name: 'repeat', label: 'Repetir', type: 'select', advanced: true, options: [['none', 'No se repite'], ['daily', 'Cada día'], ['weekly', 'Cada semana'], ['monthly', 'Cada mes']], value: t.repeat, half: true },
+      { name: 'priority', label: 'Prioridad', type: 'select', advanced: true, options: options(['alta', 'media', 'baja']), value: t.priority, half: true },
+      { name: 'status', label: 'Estado', type: 'select', advanced: true, options: [['todo', 'Por hacer'], ['doing', 'En curso'], ['done', 'Hecha']], value: t.status, half: true },
+      { name: 'project_id', label: 'Proyecto', type: 'select', advanced: true, options: refOptions(state.projects, 'name', 'Ninguno'), value: t.project_id ?? '', half: true },
+      { name: 'goal_id', label: 'Meta', type: 'select', advanced: true, options: refOptions(state.goals, 'title', 'Ninguna'), value: t.goal_id ?? '', half: true },
+      { name: 'subtasks', label: 'Pasos', advanced: true, node: subtaskEditor(t.subtasks) },
+      { name: 'notes', label: 'Detalles', type: 'textarea', advanced: true, value: t.notes },
     ],
-    onSave: async ({ date, time, ...data }) => {
-      if (time && !date) throw new Error('Elige también la fecha');
-      data.start_at = time ? new Date(`${date}T${time}`).toISOString() : null;
-      data.due_date = date || null;
+    onSave: async ({ date: day, time, ...data }) => {
+      const when = day || (time ? today() : ''); // una hora sin fecha es para hoy
+      data.start_at = time ? new Date(`${when}T${time}`).toISOString() : null;
+      data.due_date = when || null;
       if (task.id) await updateItem('tasks', task.id, data);
       else await createItem('tasks', data);
     },

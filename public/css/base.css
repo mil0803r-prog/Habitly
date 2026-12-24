@@ -57,7 +57,13 @@ a { color: inherit; text-decoration: none; }
 .sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 1.1rem; padding: 1.3rem .9rem 1rem; background: var(--side); color: #c9c5e8; }
 .brand { display: flex; align-items: center; gap: .7rem; font-size: 1.3rem; font-weight: 800; letter-spacing: -.02em; padding: 0 .5rem; }
 .sidebar .brand { color: #fff; }
-.logo { width: 36px; height: 36px; flex: none; filter: drop-shadow(0 6px 12px rgb(108 71 255 / .5)); } .logo rect { fill: var(--accent); } .logo path { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; animation: draw .9s ease both; }
+.logo { width: 40px; height: 40px; flex: none; filter: drop-shadow(0 8px 14px rgb(108 71 255 / .45)); transition: transform .35s var(--ease); }
+.brand:hover .logo { transform: rotate(-8deg) scale(1.06); }
+.logo .mark { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; animation: draw 1s var(--ease) both; }
+.logo .check-mark { animation-delay: .45s; }
+.logo .spark-mark { fill: #ffd66b; transform-origin: 48.5px 13px; animation: pop .4s var(--ease) 1.2s both; }
+.wordmark { font-weight: 800; letter-spacing: -.03em; } .wordmark i { font-style: normal; color: var(--accent-3); }
+.auth-card .brand { flex-direction: column; gap: .5rem; font-size: 1.7rem; } .auth-card .logo { width: 68px; height: 68px; }
 .sidebar nav { flex: 1; overflow-y: auto; scrollbar-width: none; position: relative; }
 .nav-group { margin: .9rem .7rem .3rem; font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #7f79ab; }
 .sidebar nav a { display: flex; align-items: center; gap: .8rem; padding: .58rem .75rem; border-radius: 12px; font-weight: 600; font-size: .93rem; position: relative; z-index: 1; transition: background .2s, color .2s, padding .25s var(--ease); }
@@ -138,7 +144,7 @@ main > section { display: flex; flex-direction: column; }
 @keyframes pop { from { opacity: 0; transform: scale(.93); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes grow { from { width: 0; } }
-@keyframes draw { from { stroke-dashoffset: 60; } }
+@keyframes draw { from { stroke-dashoffset: 100; opacity: 0; } 5% { opacity: 1; } }
 @keyframes float { 50% { transform: translateY(-7px); } }
 @keyframes twinkle { 50% { opacity: .2; } }
 @keyframes ripple { to { transform: scale(2.6); opacity: 0; } }
@@ -165,3 +171,26 @@ main > section { display: flex; flex-direction: column; }
   .view-head { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; translate: 0 0; } }
+
+/* ---------- formulario de tarea ---------- */
+.field.big > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.field.big input { font-size: 1.25rem; font-weight: 700; border: 0; border-bottom: 2px solid var(--line); border-radius: 0; padding: .5rem 0; background: transparent; }
+.field.big input:focus { border-bottom-color: var(--accent); box-shadow: none; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.chips button { display: inline-flex; align-items: center; gap: .45rem; min-height: 40px; padding: 0 .9rem; border: 1.5px solid var(--line); border-radius: 12px; font-weight: 600; font-size: .88rem; transition: .2s var(--ease); }
+.chips button:hover { border-color: var(--accent); }
+.chips button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.chips input { flex: 1; min-width: 145px; min-height: 40px; }
+.modal .more { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: .4rem; }
+.modal .more summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: .5rem; padding: .5rem 0; font-weight: 700; color: var(--accent); }
+.modal .more summary::-webkit-details-marker { display: none; }
+.modal .more summary::before { content: '+'; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 8px; background: var(--accent-soft); transition: transform .25s var(--ease); }
+.modal .more[open] summary::before { transform: rotate(45deg); }
+.modal .more summary small { color: var(--muted); font-weight: 500; margin-left: auto; text-align: right; }
+.modal .more .fields { margin: .6rem 0 0; } .modal .more[open] .fields { animation: rise .3s var(--ease); }
+@media (max-width: 560px) {
+  .modal { margin: auto auto 0; width: 100vw; max-width: 100vw; border-radius: var(--r-lg) var(--r-lg) 0 0; }
+  .modal[open] { animation: rise .3s var(--ease); }
+  .modal form { padding: 1.2rem 1.1rem calc(1.2rem + env(safe-area-inset-bottom)); }
+  .modal .more summary small { display: none; }
+}

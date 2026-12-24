@@ -83,7 +83,7 @@ function shell() {
   }));
   main = h('main');
   side = h('aside.sidebar', {},
-    h('div.brand', {}, logo(), h('b', {}, 'Habitly')),
+    h('div.brand', {}, logo(), h('b.wordmark', {}, 'Habit', h('i', {}, 'ly'))),
     nav,
     h('button.more-btn', { onclick: () => side.classList.toggle('open') }, icon('mas'), h('span', {}, 'Más')),
     h('div.side-foot', {},
@@ -105,7 +105,7 @@ function loginScreen(mode = 'login') {
       run(async () => { await api('POST', `/auth/${mode}`, data); await start(); });
     },
   },
-  h('div.brand', {}, logo(), h('b', {}, 'Habitly')),
+  h('div.brand', {}, logo(), h('b.wordmark', {}, 'Habit', h('i', {}, 'ly'))),
   art.target(),
   h('h1', {}, register ? 'Crea tu cuenta' : 'Qué bueno verte'),
   h('p', {}, 'Tareas, proyectos, metas y hábitos en un solo lugar.'),

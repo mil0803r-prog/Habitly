@@ -16,8 +16,18 @@ export const art = {
   coins: () => base(c(48, 56, 24, 'fill'), c(48, 56, 24), c(72, 48, 24, 'fill2'), p('M72 36v24M78 40q-12-4-12 4t12 6q0 9-13 5'), spark(24, 20), spark(102, 78)),
 };
 
-export const logo = () => svg('svg', { viewBox: '0 0 64 64', class: 'logo' },
-  svg('rect', { width: 64, height: 64, rx: 16 }), svg('path', { d: 'M17 33l10 10 21-23' }));
+// Marca: un anillo de avance que se cierra con un visto bueno
+let logos = 0;
+export const logo = () => {
+  const id = `logo-g${++logos}`;
+  const stop = (offset, color) => svg('stop', { offset, 'stop-color': color });
+  return svg('svg', { viewBox: '0 0 64 64', class: 'logo', 'aria-hidden': 'true' },
+    svg('defs', {}, svg('linearGradient', { id, x1: 0, y1: 0, x2: 1, y2: 1 }, stop(0, '#6c47ff'), stop(0.55, '#b14bf4'), stop(1, '#ff6f91'))),
+    svg('rect', { width: 64, height: 64, rx: 19, fill: `url(#${id})` }),
+    svg('path', { d: 'M47.6 30.5A16 16 0 1 1 37.5 17.1', class: 'mark ring-mark', pathLength: 100 }),
+    svg('path', { d: 'M24 32l7.5 7.5L48 21', class: 'mark check-mark', pathLength: 100 }),
+    svg('circle', { cx: 48.5, cy: 13, r: 3.6, class: 'spark-mark' }));
+};
 
 // Iconos de línea (24x24)
 const ICONS = {

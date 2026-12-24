@@ -45,7 +45,7 @@
 .cell.out { opacity: .55; }
 .cell .num { align-self: center; width: 26px; height: 26px; border-radius: 50%; text-align: center; font-size: .8rem; flex: none; }
 .cell.today .num { background: var(--accent); color: #fff; }
-.more { font-size: .72rem; color: var(--muted); }
+.cell .more { font-size: .72rem; color: var(--muted); }
 @media (max-width: 1000px) { .cal { grid-template-columns: minmax(0, 1fr); } .cal-side { order: 2; } .mini { display: none; } }
 @media (max-width: 760px) { .time-grid:has(.day-name:nth-of-type(7)) { overflow-x: auto; } .time-grid:has(.day-name:nth-of-type(7)) > * { min-width: 620px; } .cell { min-height: 72px; padding: 2px; } .cell .chip { font-size: .62rem; padding: 0 2px; } }
 .mini-head b::first-letter { text-transform: uppercase; }
