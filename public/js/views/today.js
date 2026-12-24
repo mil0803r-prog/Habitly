@@ -1,5 +1,6 @@
 import { h } from '../dom.js';
 import { icon } from '../art.js';
+import { mascot, currentMood, phrase } from '../mascot.js';
 import { state, toggleHabit } from '../store.js';
 import { editTask } from '../editors.js';
 import { run, empty, progress, confetti } from '../ui.js';
@@ -15,6 +16,7 @@ export function todayView() {
   const total = due.length + habits.length;
   const done = due.filter((t) => t.status === 'done').length + habits.filter(isDone).length;
   const pct = total ? Math.round((done / total) * 100) : 0;
+  const { mood, missed } = currentMood();
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches';
   const focus = state.pomodoros.filter((p) => p.date === day).reduce((s, p) => s + p.minutes, 0);
@@ -26,8 +28,9 @@ export function todayView() {
         h('p.eyebrow', {}, fmt(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })),
         h('h1', {}, state.user.name ? `${greeting}, ${state.user.name.split(' ')[0]}` : greeting),
         h('p', {}, total ? `Llevas ${done} de ${total} cosas de hoy. ${pct === 100 ? '¡Día completo! 🏆' : ''}` : 'Tu día está libre. ¿Qué quieres lograr?'),
+        h('p.bubble', {}, phrase(mood), missed > 0 && h('small', {}, ` (${missed} sin cumplir)`)),
         h('button.btn', { onclick: () => editTask({}, { due_date: day }) }, '+ Nueva tarea')),
-      h('div.ring-box', {}, h('div.ring', { style: { '--p': pct } }), h('b', { 'data-count': pct, 'data-suffix': '%' }, `${pct}%`))),
+      h('div.ring-box', {}, h('div.ring', { style: { '--p': pct } }), mascot(mood, 'buddy'), h('b', {}, `${pct}%`))),
     h('div.stats', {}, [
       ['tareas', 'trabajo', '#tareas', state.tasks.filter((t) => t.status !== 'done').length, 'tareas pendientes'],
       ['racha', 'negocio', '#habitos', habits.filter(isDone).length, `de ${habits.length} hábitos hoy`],

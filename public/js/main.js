@@ -2,7 +2,8 @@ import { h } from './dom.js';
 import { api } from './api.js';
 import { isLocal, enterLocal, leaveLocal } from './local.js';
 import { state, load, onChange } from './store.js';
-import { logo, art, icon } from './art.js';
+import { art, icon } from './art.js';
+import { mascot, currentMood, setFavicon, phrase } from './mascot.js';
 import { reveal, countUp, setupEffects } from './motion.js';
 import { editTask } from './editors.js';
 import { run, toast, formDialog, options } from './ui.js';
@@ -28,7 +29,20 @@ const ROUTES = {
 };
 const app = document.getElementById('app');
 const route = () => (ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'hoy');
-let main, nav, pill, side, shown;
+let main, nav, pill, side, shown, face, lastMood;
+
+// Actualiza la mascota del menú y de la pestaña solo cuando cambia el ánimo
+function updateMood(announce = true) {
+  const { mood } = currentMood();
+  if (mood === lastMood) return false;
+  const next = mascot(mood);
+  face?.replaceWith(next);
+  face = next;
+  setFavicon(mood);
+  if (announce && lastMood) toast(phrase(mood));
+  lastMood = mood;
+  return true;
+}
 
 const theme = (value) => { document.documentElement.dataset.theme = value; localStorage.setItem('habitly.theme', value); };
 theme(localStorage.getItem('habitly.theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
@@ -46,6 +60,7 @@ function render() {
   if (changed) { reveal(view); countUp(view); side.classList.remove('open'); }
   for (const a of nav.querySelectorAll('a')) a.classList.toggle('on', a.hash === `#${key}`);
   movePill();
+  updateMood();
 }
 
 // El resaltado del menú se desliza hasta la sección activa
@@ -83,7 +98,7 @@ function shell() {
   }));
   main = h('main');
   side = h('aside.sidebar', {},
-    h('div.brand', {}, logo(), h('b.wordmark', {}, 'Habit', h('i', {}, 'ly'))),
+    h('div.brand', {}, (face = mascot('tranquilo')), h('b.wordmark', {}, 'Habit', h('i', {}, 'ly'))),
     nav,
     h('button.more-btn', { onclick: () => side.classList.toggle('open') }, icon('mas'), h('span', {}, 'Más')),
     h('div.side-foot', {},
@@ -105,7 +120,7 @@ function loginScreen(mode = 'login') {
       run(async () => { await api('POST', `/auth/${mode}`, data); await start(); });
     },
   },
-  h('div.brand', {}, logo(), h('b.wordmark', {}, 'Habit', h('i', {}, 'ly'))),
+  h('div.brand', {}, mascot('contento'), h('b.wordmark', {}, 'Habit', h('i', {}, 'ly'))),
   art.target(),
   h('h1', {}, register ? 'Crea tu cuenta' : 'Qué bueno verte'),
   h('p', {}, 'Tareas, proyectos, metas y hábitos en un solo lugar.'),
@@ -120,6 +135,7 @@ function loginScreen(mode = 'login') {
 async function start() {
   shell();
   shown = null;
+  lastMood = null;
   try {
     await load();
     // La zona horaria del dispositivo manda para los recordatorios de hábitos
@@ -138,6 +154,8 @@ setupEffects();
 addEventListener('resize', () => nav && movePill());
 document.fonts?.ready.then(() => nav && movePill());
 onChange(render);
+// El ánimo también cambia con el paso de las horas
+setInterval(() => { if (state.user && updateMood() && route() === 'hoy' && !document.querySelector('dialog')) render(); }, 60000);
 addEventListener('hashchange', render);
 // Refresca al volver a la pestaña (cambios hechos desde otro dispositivo)
 document.addEventListener('visibilitychange', () => { if (!document.hidden && state.user && !document.querySelector('dialog')) load().catch(() => {}); });
