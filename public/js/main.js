@@ -151,6 +151,15 @@ function loginScreen(mode = 'login') {
   h('button.btn.lg', { type: 'submit' }, register ? 'Crear cuenta' : 'Entrar'),
   h('button.link', { type: 'button', onclick: () => loginScreen(register ? 'login' : 'register') }, register ? 'Ya tengo cuenta' : 'No tengo cuenta, quiero crearla'));
   app.replaceChildren(h('div.auth.enter', {}, form));
+  offerGoogle(form);
+}
+
+// El botón de Google solo aparece si el servidor lo tiene configurado
+async function offerGoogle(form) {
+  const res = await fetch('/api/auth/config').then((r) => r.json()).catch(() => null);
+  if (!res?.google || !form.isConnected) return;
+  const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  form.querySelector('p').after(h('a.btn.lg.google', { href: `/api/auth/google?tz=${tz}` }, h('b', {}, 'G'), 'Entrar con Google'), h('p.or', {}, 'o con tu correo'));
 }
 
 async function start() {
@@ -173,6 +182,10 @@ async function start() {
 }
 
 setupEffects();
+if (new URLSearchParams(location.search).has('auth_error')) {
+  history.replaceState(null, '', location.pathname + location.hash);
+  toast('No se pudo entrar con Google. Inténtalo de nuevo.');
+}
 addEventListener('resize', () => nav && movePill());
 document.fonts?.ready.then(() => nav && movePill());
 onChange(render);

@@ -6,8 +6,12 @@ import { send } from '../server/http.js';
 let ready;
 export default async function handler(req, res) {
   // La reescritura de vercel.json manda la ruta original en __path
-  const path = new URL(req.url, 'http://localhost').searchParams.get('__path');
-  if (path !== null) req.url = `/api/${path}`;
+  const url = new URL(req.url, 'http://localhost');
+  const path = url.searchParams.get('__path');
+  if (path !== null) {
+    url.searchParams.delete('__path'); // se conservan los demás parámetros
+    req.url = `/api/${path}${url.search}`;
+  }
   try {
     ready ||= openDb().then(createApi).catch((e) => { ready = null; throw e; });
     return await (await ready)(req, res);

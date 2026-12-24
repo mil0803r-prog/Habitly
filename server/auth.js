@@ -10,6 +10,7 @@ async function hashPassword(password, salt = randomBytes(16).toString('hex')) {
   return `${salt}:${(await scryptAsync(password, salt, 64)).toString('hex')}`;
 }
 async function verifyPassword(password, stored) {
+  if (!stored) return false; // cuenta que entra solo con Google
   const [salt, hash] = stored.split(':');
   const candidate = (await hashPassword(password, salt)).split(':')[1];
   return timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(candidate, 'hex'));
@@ -42,7 +43,7 @@ function cookie(value, maxAge) {
 }
 const readSid = (req) => /(?:^|;\s*)sid=([a-f0-9]{64})/.exec(req.headers.cookie || '')?.[1];
 
-async function createSession(db, userId) {
+export async function createSession(db, userId) {
   const token = randomBytes(32).toString('hex');
   await db.query('DELETE FROM sessions WHERE expires_at < now()');
   await db.query(`INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + interval '${DAYS} days')`, [sha(token), userId]);

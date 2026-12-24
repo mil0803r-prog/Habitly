@@ -120,6 +120,8 @@ CREATE TABLE IF NOT EXISTS app_config (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google_sub);
 
 -- Seguridad por filas sin políticas: la API pública de Supabase no puede leer nada.
 -- El servidor de Habitly entra como dueño de las tablas y no se ve afectado.

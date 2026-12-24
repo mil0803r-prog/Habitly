@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { HttpError, send, readJson } from './http.js';
 import * as auth from './auth.js';
+import { googleEnabled, googleStart, googleCallback } from './google.js';
 import * as res_ from './resources.js';
 import { vapidKeys, subscribe, unsubscribe, sendToUser } from './push.js';
 import { runReminders } from './reminders.js';
@@ -24,6 +25,12 @@ async function route(db, req, res) {
     if (!String(req.headers['content-type'] || '').startsWith('application/json')) throw new HttpError(415, 'Se esperaba JSON');
     const origin = req.headers.origin;
     if (origin && URL.parse(origin)?.host !== req.headers.host) throw new HttpError(403, 'Origen no permitido');
+  }
+
+  if (root === 'auth' && method === 'GET') {
+    if (id === 'config') return send(res, 200, { google: googleEnabled() });
+    if (id === 'google' && !extra) return googleStart(req, res, url);
+    if (id === 'google' && extra === 'callback') return googleCallback(db, req, res, url);
   }
 
   if (root === 'auth' && method === 'POST') {
