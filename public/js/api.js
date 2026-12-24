@@ -1,4 +1,7 @@
+import { isLocal, localApi } from './local.js';
+
 export async function api(method, path, body) {
+  if (isLocal()) return localApi(method, path, body);
   const res = await fetch(`/api${path}`, {
     method,
     headers: method === 'GET' ? {} : { 'Content-Type': 'application/json' },

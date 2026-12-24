@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { isLocal } from './local.js';
 import { state } from './store.js';
 import { toast } from './ui.js';
 
@@ -9,12 +10,13 @@ const decodeKey = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g,
 const registration = async () => { await navigator.serviceWorker.register('/sw.js'); return navigator.serviceWorker.ready; };
 
 export async function syncPush() {
-  if (!supported() || Notification.permission !== 'granted') return;
+  if (isLocal() || !supported() || Notification.permission !== 'granted') return;
   const sub = await (await registration()).pushManager.getSubscription();
   if (sub) { await api('POST', '/push', sub.toJSON()); subscribed = true; }
 }
 
 export async function enablePush() {
+  if (isLocal()) throw new Error('Sin cuenta solo hay avisos con la app abierta. Las notificaciones con la app cerrada necesitan la base de datos.');
   if (!supported()) throw new Error('Este navegador no admite notificaciones. En iPhone, primero añade la app a la pantalla de inicio.');
   if ((await Notification.requestPermission()) !== 'granted') throw new Error('Permiso de notificaciones denegado en el navegador');
   const reg = await registration();

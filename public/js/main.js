@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { api } from './api.js';
+import { isLocal, enterLocal, leaveLocal } from './local.js';
 import { state, load, onChange } from './store.js';
 import { logo, art } from './art.js';
 import { run, toast, formDialog, options } from './ui.js';
@@ -68,7 +69,8 @@ function shell() {
       h('div.side-foot', {},
         h('button.icon', { onclick: () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'), title: 'Modo claro u oscuro' }, '🌓'),
         h('button.icon', { onclick: settings, title: 'Ajustes y notificaciones' }, '⚙️'),
-        h('button.icon', { title: 'Cerrar sesión', onclick: () => run(async () => { await disablePush().catch(() => {}); await api('POST', '/auth/logout'); clearTimer(); location.reload(); }) }, '🚪'))),
+        h('button.icon', { title: isLocal() ? 'Salir del modo sin cuenta' : 'Cerrar sesión', onclick: () => run(async () => {
+          if (isLocal()) { leaveLocal(); clearTimer(); return location.reload(); } await disablePush().catch(() => {}); await api('POST', '/auth/logout'); clearTimer(); location.reload(); }) }, '🚪'))),
     main));
 }
 
@@ -105,7 +107,9 @@ async function start() {
     syncPush().catch(() => {});
   } catch (e) {
     if (e.status === 401) return loginScreen();
-    app.replaceChildren(h('div.auth', {}, h('div.auth-card', {}, h('h1', {}, 'No pudimos conectar'), h('p', {}, e.message), h('button.btn', { onclick: () => start() }, 'Reintentar'))));
+    app.replaceChildren(h('div.auth', {}, h('div.auth-card', {}, h('h1', {}, 'No pudimos conectar'), h('p', {}, e.message), h('button.btn', { onclick: () => start() }, 'Reintentar'),
+      h('button.btn.ghost', { onclick: () => { enterLocal(); start(); } }, 'Usar sin cuenta'),
+      h('p.hint', {}, 'Sin cuenta, tus datos se guardan solo en este dispositivo y navegador.'))));
   }
 }
 

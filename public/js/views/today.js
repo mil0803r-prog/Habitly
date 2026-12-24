@@ -23,7 +23,7 @@ export function todayView() {
     h('div.hero', {},
       h('div', {},
         h('p.eyebrow', {}, fmt(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })),
-        h('h1', {}, `${greeting}, ${state.user.name.split(' ')[0]}`),
+        h('h1', {}, state.user.name ? `${greeting}, ${state.user.name.split(' ')[0]}` : greeting),
         h('p', {}, total ? `Llevas ${done} de ${total} cosas de hoy. ${pct === 100 ? '¡Día completo! 🏆' : ''}` : 'Tu día está libre. ¿Qué quieres lograr?'),
         h('p.hint', {}, `🍅 ${focus} min de enfoque hoy`),
         h('button.btn', { onclick: () => editTask({}, { due_date: day }) }, '+ Nueva tarea')),
