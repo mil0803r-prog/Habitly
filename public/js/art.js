@@ -18,3 +18,24 @@ export const art = {
 
 export const logo = () => svg('svg', { viewBox: '0 0 64 64', class: 'logo' },
   svg('rect', { width: 64, height: 64, rx: 16 }), svg('path', { d: 'M17 33l10 10 21-23' }));
+
+// Iconos de línea (24x24)
+const ICONS = {
+  hoy: ['M12 4V2M12 22v-2M4 12H2M22 12h-2M6 6 4.6 4.6M19.4 19.4 18 18M6 18l-1.4 1.4M19.4 4.6 18 6', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'],
+  calendario: ['M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M3 10h18M8 3v4M16 3v4'],
+  tareas: ['M9 11l3 3 9-9', 'M20 12v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11'],
+  proyectos: ['M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
+  metas: ['M12 3a9 9 0 1 0 9 9', 'M12 8a4 4 0 1 0 4 4', 'M12 12l8-8M17 4h3v3'],
+  habitos: ['M12 21v-8', 'M12 13c-6 0-8-4-7-8 5 0 7 3 7 8zM12 15c5 0 8-3 7-8-5 0-7 3-7 8z'],
+  pomodoro: ['M12 7a7 7 0 1 0 0 14 7 7 0 0 0 0-14z', 'M12 14V10M9 3h6M18 7l1.5-1.5'],
+  revision: ['M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z', 'M20 20l-4-4M8.5 11l2 2 3.5-3.5'],
+  finanzas: ['M4 19V9M10 19V5M16 19v-7M22 19H2'],
+  notas: ['M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z', 'M9 11h7M9 15h5'],
+  tema: ['M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z'],
+  ajustes: ['M4 7h10M18 7h2M4 17h2M10 17h10', 'M16 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'],
+  salir: ['M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4', 'M15 8l4 4-4 4M19 12H9'],
+  mas: ['M5 12h.01M12 12h.01M19 12h.01'],
+  crear: ['M12 5v14M5 12h14'],
+  racha: ['M12 3c1 4 6 5 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 2-5 1-9z'],
+};
+export const icon = (name) => svg('svg', { viewBox: '0 0 24 24', class: 'i', 'aria-hidden': 'true' }, ...ICONS[name].map((d) => svg('path', { d })));

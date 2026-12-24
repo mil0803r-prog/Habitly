@@ -1,2 +1,2 @@
-{ "name": "Habitly", "short_name": "Habitly", "start_url": "/", "display": "standalone", "background_color": "#f7f7fb", "theme_color": "#5b5bd6",
+{ "name": "Habitly", "short_name": "Habitly", "start_url": "/", "display": "standalone", "background_color": "#f7f7fb", "theme_color": "#6c47ff",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

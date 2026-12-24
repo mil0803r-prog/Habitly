@@ -33,7 +33,19 @@ export const empty = (kind, title, hint) => h('div.empty', {}, art[kind](), h('h
 export const progress = (pct, cat = '') => h('div.progress', { role: 'progressbar', 'aria-valuenow': pct },
   h(`i${cat ? `.cat-${cat}` : ''}`, { style: { '--w': `${pct}%` } }));
 
-export const header = (title, ...actions) => h('header.view-head', {}, h('h1', {}, title), h('div.actions', {}, actions));
+const SUBTITLES = {
+  Tareas: 'Todo lo que tienes por hacer, ordenado por fecha y prioridad',
+  Proyectos: 'Agrupa tareas y mira cuánto has avanzado',
+  'Metas y propósitos': 'Hacia dónde vas y por qué te importa',
+  'Hábitos': 'La constancia se construye un día a la vez',
+  Pomodoro: 'Bloques de enfoque con descansos',
+  'Revisión semanal': 'Mira tu semana y decide la siguiente',
+  'Flujo de dinero': 'Lo que entra, lo que sale y lo que queda',
+  Notas: 'Ideas y listas para no olvidar',
+};
+export const header = (title, ...actions) => h('header.view-head', {},
+  h('div', {}, h('h1', {}, title), SUBTITLES[title] && h('p.sub', {}, SUBTITLES[title])),
+  h('div.actions', {}, actions));
 
 /** Diálogo con formulario. fields: {name,label,type,options,value,...} o un nodo propio con value() */
 export function formDialog({ title, fields, onSave, onDelete, saveLabel = 'Guardar' }) {

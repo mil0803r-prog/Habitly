@@ -7,7 +7,7 @@ import { createApi } from './app.js';
 import { runReminders } from './reminders.js';
 
 const root = fileURLToPath(new URL('../public', import.meta.url));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 
 export const SECURITY_HEADERS = {
   'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -31,7 +31,7 @@ export function createServer(db) {
       const file = normalize(join(root, path));
       if (!file.startsWith(root + sep)) throw new Error('fuera de la carpeta pública');
       const body = await readFile(file);
-      res.writeHead(200, { 'Content-Type': `${TYPES[extname(file)] || 'application/octet-stream'}; charset=utf-8`, 'Cache-Control': 'no-cache' });
+      res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ? `${TYPES[extname(file)]}; charset=utf-8` : 'application/octet-stream', 'Cache-Control': 'no-cache' });
       res.end(body);
     } catch {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });

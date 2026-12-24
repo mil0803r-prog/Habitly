@@ -1,4 +1,5 @@
 import { h } from '../dom.js';
+import { icon } from '../art.js';
 import { state, toggleHabit } from '../store.js';
 import { editTask } from '../editors.js';
 import { run, empty, progress, confetti } from '../ui.js';
@@ -25,9 +26,14 @@ export function todayView() {
         h('p.eyebrow', {}, fmt(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })),
         h('h1', {}, state.user.name ? `${greeting}, ${state.user.name.split(' ')[0]}` : greeting),
         h('p', {}, total ? `Llevas ${done} de ${total} cosas de hoy. ${pct === 100 ? '¡Día completo! 🏆' : ''}` : 'Tu día está libre. ¿Qué quieres lograr?'),
-        h('p.hint', {}, `🍅 ${focus} min de enfoque hoy`),
         h('button.btn', { onclick: () => editTask({}, { due_date: day }) }, '+ Nueva tarea')),
-      h('div.ring', { style: { '--p': pct } }, h('b', {}, `${pct}%`))),
+      h('div.ring-box', {}, h('div.ring', { style: { '--p': pct } }), h('b', { 'data-count': pct, 'data-suffix': '%' }, `${pct}%`))),
+    h('div.stats', {}, [
+      ['tareas', 'trabajo', '#tareas', state.tasks.filter((t) => t.status !== 'done').length, 'tareas pendientes'],
+      ['racha', 'negocio', '#habitos', habits.filter(isDone).length, `de ${habits.length} hábitos hoy`],
+      ['pomodoro', 'estudio', '#pomodoro', focus, 'minutos de enfoque'],
+      ['metas', 'salud', '#metas', state.goals.filter((g) => g.status === 'active').length, 'metas en marcha'],
+    ].map(([name, cat, href, n, label]) => h(`a.stat.cat-${cat}`, { href }, icon(name), h('b', { 'data-count': n }, n), h('span', {}, label)))),
     h('div.columns', {},
       h('div.card', {},
         h('h2', {}, 'Tareas de hoy'),

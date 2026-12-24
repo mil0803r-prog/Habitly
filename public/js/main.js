@@ -2,7 +2,9 @@ import { h } from './dom.js';
 import { api } from './api.js';
 import { isLocal, enterLocal, leaveLocal } from './local.js';
 import { state, load, onChange } from './store.js';
-import { logo, art } from './art.js';
+import { logo, art, icon } from './art.js';
+import { reveal, countUp, setupEffects } from './motion.js';
+import { editTask } from './editors.js';
 import { run, toast, formDialog, options } from './ui.js';
 import { enablePush, disablePush, syncPush } from './notifications.js';
 import { clearTimer } from './pomodoro.js';
@@ -17,14 +19,16 @@ import { reviewView } from './views/review.js';
 import { financeView } from './views/finance.js';
 import { notesView } from './views/notes.js';
 
+// [nombre, vista, grupo del menú, visible en la barra del celular]
 const ROUTES = {
-  hoy: ['☀️', 'Hoy', todayView], calendario: ['📅', 'Calendario', calendarView], tareas: ['✅', 'Tareas', tasksView],
-  proyectos: ['📁', 'Proyectos', projectsView], metas: ['🎯', 'Metas', goalsView], habitos: ['🌱', 'Hábitos', habitsView],
-  pomodoro: ['🍅', 'Pomodoro', pomodoroView], revision: ['🔍', 'Revisión', reviewView], finanzas: ['💰', 'Finanzas', financeView], notas: ['📝', 'Notas', notesView],
+  hoy: ['Hoy', todayView, 'Planear', true], calendario: ['Calendario', calendarView, 'Planear', true], tareas: ['Tareas', tasksView, 'Planear', true],
+  proyectos: ['Proyectos', projectsView, 'Crecer', true], metas: ['Metas', goalsView, 'Crecer'], habitos: ['Hábitos', habitsView, 'Crecer'],
+  pomodoro: ['Pomodoro', pomodoroView, 'Enfoque'], revision: ['Revisión', reviewView, 'Enfoque'],
+  finanzas: ['Finanzas', financeView, 'Organizar'], notas: ['Notas', notesView, 'Organizar'],
 };
 const app = document.getElementById('app');
 const route = () => (ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'hoy');
-let main, nav, shown;
+let main, nav, pill, side, shown;
 
 const theme = (value) => { document.documentElement.dataset.theme = value; localStorage.setItem('habitly.theme', value); };
 theme(localStorage.getItem('habitly.theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
@@ -33,12 +37,23 @@ function render() {
   if (!state.user) return;
   const key = route();
   const scroll = shown === key ? scrollY : 0;
-  const view = ROUTES[key][2]();
-  if (shown !== key) view.classList.add('enter'); // animar solo al cambiar de sección
+  const view = ROUTES[key][1]();
+  const changed = shown !== key;
+  if (changed) view.classList.add('enter'); // animar solo al cambiar de sección
   shown = key;
   main.replaceChildren(view);
-  scrollTo(0, scroll);
+  scrollTo({ top: scroll, behavior: 'instant' });
+  if (changed) { reveal(view); countUp(view); side.classList.remove('open'); }
   for (const a of nav.querySelectorAll('a')) a.classList.toggle('on', a.hash === `#${key}`);
+  movePill();
+}
+
+// El resaltado del menú se desliza hasta la sección activa
+function movePill() {
+  const active = nav.querySelector('a.on');
+  if (!active) return;
+  pill.style.height = `${active.offsetHeight}px`;
+  pill.style.transform = `translateY(${active.offsetTop}px)`;
 }
 
 function settings() {
@@ -60,18 +75,24 @@ function settings() {
 }
 
 function shell() {
-  nav = h('nav', {}, Object.entries(ROUTES).map(([key, [icon, label]]) => h('a', { href: `#${key}` }, h('span', {}, icon), label)));
+  pill = h('span.nav-pill');
+  let group;
+  nav = h('nav', {}, pill, Object.entries(ROUTES).map(([key, [label, , section, mobile]]) => {
+    const title = group !== section && h('p.nav-group', {}, (group = section));
+    return [title, h(`a${mobile ? '' : '.secondary'}`, { href: `#${key}` }, icon(key), h('span', {}, label))];
+  }));
   main = h('main');
-  app.replaceChildren(h('div.layout', {},
-    h('aside.sidebar', {},
-      h('div.brand', {}, logo(), h('b', {}, 'Habitly')),
-      nav,
-      h('div.side-foot', {},
-        h('button.icon', { onclick: () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'), title: 'Modo claro u oscuro' }, '🌓'),
-        h('button.icon', { onclick: settings, title: 'Ajustes y notificaciones' }, '⚙️'),
-        h('button.icon', { title: isLocal() ? 'Salir del modo sin cuenta' : 'Cerrar sesión', onclick: () => run(async () => {
-          if (isLocal()) { leaveLocal(); clearTimer(); return location.reload(); } await disablePush().catch(() => {}); await api('POST', '/auth/logout'); clearTimer(); location.reload(); }) }, '🚪'))),
-    main));
+  side = h('aside.sidebar', {},
+    h('div.brand', {}, logo(), h('b', {}, 'Habitly')),
+    nav,
+    h('button.more-btn', { onclick: () => side.classList.toggle('open') }, icon('mas'), h('span', {}, 'Más')),
+    h('div.side-foot', {},
+      h('button.icon', { onclick: () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'), title: 'Modo claro u oscuro' }, icon('tema')),
+      h('button.icon', { onclick: settings, title: 'Ajustes y notificaciones' }, icon('ajustes')),
+      h('button.icon', { title: isLocal() ? 'Salir del modo sin cuenta' : 'Cerrar sesión', onclick: () => run(async () => {
+          if (isLocal()) { leaveLocal(); clearTimer(); return location.reload(); } await disablePush().catch(() => {}); await api('POST', '/auth/logout'); clearTimer(); location.reload(); }) }, icon('salir'))));
+  app.replaceChildren(h('div.layout', {}, side, main),
+    h('button.fab', { title: 'Nueva tarea', 'aria-label': 'Nueva tarea', onclick: () => editTask() }, icon('crear')));
 }
 
 function loginScreen(mode = 'login') {
@@ -113,6 +134,9 @@ async function start() {
   }
 }
 
+setupEffects();
+addEventListener('resize', () => nav && movePill());
+document.fonts?.ready.then(() => nav && movePill());
 onChange(render);
 addEventListener('hashchange', render);
 // Refresca al volver a la pestaña (cambios hechos desde otro dispositivo)
