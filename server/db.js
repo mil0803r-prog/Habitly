@@ -3,8 +3,10 @@ import { readFile, mkdir } from 'node:fs/promises';
 const schemaUrl = new URL('./schema.sql', import.meta.url);
 
 /** Ajusta la conexión según el proveedor. La integración de Supabase en Vercel entrega POSTGRES_URL. */
-export function connectionOptions(value, ca = process.env.DATABASE_CA) {
-  const url = new URL(value);
+export function connectionOptions(value, ca = process.env.DATABASE_CA, password = process.env.DATABASE_PASSWORD) {
+  const url = new URL(value.trim());
+  // La contraseña puede ir aparte, así la dirección se pega tal cual la da el proveedor
+  if (password) url.password = encodeURIComponent(password.trim());
   url.searchParams.delete('sslmode'); // el cifrado se decide aquí abajo
   let ssl;
   if (ca) ssl = { ca, rejectUnauthorized: true };

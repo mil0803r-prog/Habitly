@@ -10,3 +10,10 @@ test('conexión según el proveedor', () => {
   assert.deepEqual(connectionOptions('postgres://u:p@x.supabase.com.malo.example/db', '').ssl, { rejectUnauthorized: true });
   assert.equal(connectionOptions('postgres://u@127.0.0.1/db', '').ssl, undefined);
 });
+
+test('la contraseña puede ir en DATABASE_PASSWORD', () => {
+  const raw = 'postgresql://postgres.abc:[YOUR-PASSWORD]@aws-0-us-west-2.pooler.supabase.com:6543/postgres';
+  const { connectionString } = connectionOptions(raw, '', ' Cl@ve#1:/%? ');
+  assert.equal(decodeURIComponent(new URL(connectionString).password), 'Cl@ve#1:/%?');
+  assert.equal(new URL(connectionString).hostname, 'aws-0-us-west-2.pooler.supabase.com');
+});
