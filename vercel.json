@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "claude/compassionate-thompson-xvd3iz": false
+    }
+  },
   "regions": [
     "pdx1"
   ],
