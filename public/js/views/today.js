@@ -1,0 +1,52 @@
+import { h } from '../dom.js';
+import { state, toggleHabit } from '../store.js';
+import { editTask } from '../editors.js';
+import { run, empty, progress, confetti } from '../ui.js';
+import { today, fmt, hhmm, taskDay, parseYmd } from '../dates.js';
+import { taskRow } from './tasks.js';
+
+export function todayView() {
+  const day = today();
+  const due = state.tasks.filter((t) => taskDay(t) === day);
+  const late = state.tasks.filter((t) => t.status !== 'done' && taskDay(t) && taskDay(t) < day);
+  const habits = state.habits.filter((x) => x.days.includes(parseYmd(day).getDay()));
+  const isDone = (x) => state.habit_logs.some((l) => l.habit_id === x.id && l.date === day);
+  const total = due.length + habits.length;
+  const done = due.filter((t) => t.status === 'done').length + habits.filter(isDone).length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches';
+  const focus = state.pomodoros.filter((p) => p.date === day).reduce((s, p) => s + p.minutes, 0);
+  const ordered = [...due].sort((a, b) => (a.status === 'done') - (b.status === 'done') || String(a.start_at || 'z').localeCompare(String(b.start_at || 'z')));
+
+  return h('section', {},
+    h('div.hero', {},
+      h('div', {},
+        h('p.eyebrow', {}, fmt(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })),
+        h('h1', {}, `${greeting}, ${state.user.name.split(' ')[0]}`),
+        h('p', {}, total ? `Llevas ${done} de ${total} cosas de hoy. ${pct === 100 ? '¡Día completo! 🏆' : ''}` : 'Tu día está libre. ¿Qué quieres lograr?'),
+        h('p.hint', {}, `🍅 ${focus} min de enfoque hoy`),
+        h('button.btn', { onclick: () => editTask({}, { due_date: day }) }, '+ Nueva tarea')),
+      h('div.ring', { style: { '--p': pct } }, h('b', {}, `${pct}%`))),
+    h('div.columns', {},
+      h('div.card', {},
+        h('h2', {}, 'Tareas de hoy'),
+        ordered.length ? ordered.map((t) => taskRow(t, t.start_at ? hhmm(new Date(t.start_at)) : '')) : empty('relax', 'Sin tareas para hoy', 'Disfruta o planea algo nuevo.'),
+        late.length > 0 && [h('h2.late', {}, `Atrasadas (${late.length})`), late.map((t) => taskRow(t))]),
+      h('div.card', {},
+        h('h2', {}, 'Hábitos'),
+        habits.length ? habits.map((x) => h(`button.habit-check${isDone(x) ? '.on' : ''}`, {
+          onclick: (e) => run(async () => { const { clientX, clientY } = e; if (await toggleHabit(x.id, day)) confetti(clientX, clientY); }),
+        }, h(`span.check.cat-${x.category}`, {}, '✓'), h('span', {}, x.name))) : empty('plant', 'Sin hábitos hoy', 'Créalos en la sección Hábitos.'),
+        state.goals.some((g) => g.status === 'active') && [
+          h('h2', {}, 'Tus metas'),
+          state.goals.filter((g) => g.status === 'active').slice(0, 4).map((g) => h('a.goal-mini', { href: '#metas' }, h('span', {}, g.title), progress(goalPct(g), g.category))),
+        ])));
+}
+
+export function goalPct(goal) {
+  const projects = state.projects.filter((p) => p.goal_id === goal.id).map((p) => p.id);
+  const tasks = state.tasks.filter((t) => t.goal_id === goal.id || projects.includes(t.project_id));
+  if (goal.status === 'done') return 100;
+  return tasks.length ? Math.round((tasks.filter((t) => t.status === 'done').length / tasks.length) * 100) : goal.progress;
+}

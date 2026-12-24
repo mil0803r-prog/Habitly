@@ -1,0 +1,21 @@
+{
+  "name": "habitly",
+  "version": "1.0.0",
+  "description": "Tareas, calendario, proyectos, metas, hábitos, pomodoro, finanzas y notas",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test",
+    "vapid": "npx web-push generate-vapid-keys"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "pg": "^8.23.1",
+    "web-push": "^4.0.0"
+  }
+}
