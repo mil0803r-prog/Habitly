@@ -4,17 +4,19 @@ import http from 'node:http';
 import { openDb } from '../server/db.js';
 import { createApi } from '../server/app.js';
 
-test('asistente: usa herramientas, exige sesión y respeta el límite', async (t) => {
+test('asistente: usa herramientas, cuenta el gasto, exige sesión y respeta los límites', async (t) => {
   const db = await openDb({ url: process.env.TEST_DATABASE_URL || '', dataDir: '' });
   await db.query('DELETE FROM assistant_usage');
   process.env.ASSISTANT_DAILY_LIMIT = '2';
   const seen = [];
-  const client = { beta: { messages: { create: async (req) => {
+  const usage = { input_tokens: 1_000_000, output_tokens: 0, input_tokens_details: { cached_tokens: 0 } };
+  const client = { responses: { create: async (req) => {
     seen.push(structuredClone(req));
-    const last = req.messages.at(-1);
-    if (typeof last.content !== 'string') return { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Listo, anotado.' }] };
-    return { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'crear_tarea', input: { titulo: 'Gimnasio' } }, { type: 'tool_use', id: 't2', name: 'borrar_tarea', input: { id: 1 } }] };
-  } } } };
+    if (req.input.at(-1).type === 'function_call_output') return { output: [], output_text: 'Listo, anotado.', usage };
+    return { usage, output_text: '', output: [
+      { type: 'function_call', call_id: 'c1', name: 'crear_tarea', arguments: '{"titulo":"Gimnasio"}' },
+      { type: 'function_call', call_id: 'c2', name: 'borrar_tarea', arguments: '{"id":1}' }] };
+  } } };
   const server = http.createServer(createApi(db, { assistantClient: client }));
   await new Promise((r) => server.listen(0, r));
   t.after(() => server.close());
@@ -25,14 +27,22 @@ test('asistente: usa herramientas, exige sesión y respeta el límite', async (t
     return { status: r.status, data: await r.json(), cookie: r.headers.getSetCookie()[0]?.split(';')[0] };
   };
   const { cookie } = await call('POST', '/auth/register', { email: `ia${Date.now()}@t.co`, password: 'clave-segura-1', name: 'Ana' });
-  const ask = (c) => call('POST', '/assistant', { messages: [{ role: 'user', text: 'agenda gimnasio' }] }, c);
+  const ask = (c, model) => call('POST', '/assistant', { model, messages: [{ role: 'user', text: 'agenda gimnasio' }] }, c);
 
   assert.equal((await ask()).status, 401);
-  const first = await ask(cookie);
-  assert.deepEqual(first.data, { reply: 'Listo, anotado.', changed: true });
+  assert.equal((await ask(cookie, 'otro-modelo')).status, 400);
+  const first = await ask(cookie, 'gpt-6.1-terra');
+  assert.equal(first.data.reply, 'Listo, anotado.');
+  assert.equal(first.data.changed, true);
+  assert.equal(first.data.usage.today, 1);
+  assert.equal(first.data.usage.mine, 2); // dos llamadas de un millón de tokens a US$1
+  assert.equal(seen[0].model, 'gpt-6.1-terra');
   assert.equal((await call('GET', '/bootstrap', null, cookie)).data.tasks[0].title, 'Gimnasio');
   assert.ok(!seen[0].tools.some((x) => x.name === 'borrar_tarea'));
-  assert.ok(seen[1].messages.at(-1).content[1].is_error, 'borrar no está permitido');
+  assert.match(seen[1].input.at(-1).output, /^Error/, 'borrar no está permitido');
   assert.equal((await ask(cookie)).status, 200);
+  assert.equal(seen.at(-1).model, 'gpt-6-luna');
   assert.equal((await ask(cookie)).status, 429);
+  process.env.ASSISTANT_MONTHLY_USD = '1';
+  assert.match((await ask(cookie)).data.error, /presupuesto/);
 });
