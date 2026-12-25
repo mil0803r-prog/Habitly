@@ -9,6 +9,7 @@ import { editTask } from './editors.js';
 import { run, toast, formDialog, options } from './ui.js';
 import { enablePush, disablePush, syncPush } from './notifications.js';
 import { clearTimer } from './pomodoro.js';
+import { connectDialog } from './connect.js';
 import { todayView } from './views/today.js';
 import { calendarView } from './views/calendar.js';
 import { tasksView } from './views/tasks.js';
@@ -125,6 +126,7 @@ function shell() {
       h('button.icon', { onclick: () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'), title: 'Modo claro u oscuro' }, icon('tema')),
       h('button.icon', { onclick: settings, title: 'Ajustes y notificaciones' }, icon('ajustes')),
       h('button.icon', { onclick: invite, title: 'Invitar amigos' }, icon('invitar')),
+      !isLocal() && h('button.icon', { onclick: () => run(connectDialog), title: 'Conectar con Claude (API y MCP)' }, icon('conectar')),
       h('button.icon', { title: isLocal() ? 'Salir del modo sin cuenta' : 'Cerrar sesión', onclick: () => run(async () => {
           if (isLocal()) { leaveLocal(); clearTimer(); return location.reload(); } await disablePush().catch(() => {}); await api('POST', '/auth/logout'); clearTimer(); location.reload(); }) }, icon('salir'))));
   app.replaceChildren(h('div.layout', {}, side, main),

@@ -5,6 +5,8 @@ import { googleEnabled, googleStart, googleCallback } from './google.js';
 import * as res_ from './resources.js';
 import { vapidKeys, subscribe, unsubscribe, sendToUser } from './push.js';
 import { runReminders } from './reminders.js';
+import { bearer, userByToken, listTokens, createToken, removeToken } from './tokens.js';
+import { mcp } from './mcp.js';
 
 const safeEqual = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
@@ -20,8 +22,18 @@ async function route(db, req, res) {
     return send(res, 200, { sent: await runReminders(db) });
   }
 
+  // MCP: la clave va en la cabecera Authorization o al final de la dirección (para clientes sin cabeceras)
+  if (root === 'mcp') {
+    const owner = !extra && await userByToken(db, id || bearer(req));
+    if (!owner) throw new HttpError(401, 'Clave no válida');
+    return mcp(db, owner, req, res);
+  }
+
+  // Con clave no se usan cookies, así que no hace falta la protección CSRF
+  const token = bearer(req);
+
   // Protección CSRF: las escrituras exigen JSON y mismo origen
-  if (method !== 'GET') {
+  if (method !== 'GET' && !token) {
     if (!String(req.headers['content-type'] || '').startsWith('application/json')) throw new HttpError(415, 'Se esperaba JSON');
     const origin = req.headers.origin;
     if (origin && URL.parse(origin)?.host !== req.headers.host) throw new HttpError(403, 'Origen no permitido');
@@ -42,8 +54,16 @@ async function route(db, req, res) {
     }
   }
 
-  const user = await auth.currentUser(db, req);
-  if (!user) throw new HttpError(401, 'Inicia sesión');
+  const user = token ? await userByToken(db, token) : await auth.currentUser(db, req);
+  if (!user) throw new HttpError(401, token ? 'Clave no válida' : 'Inicia sesión');
+  // Una clave solo sirve para los datos: no cambia la cuenta ni crea otras claves
+  if (token && !(root === 'bootstrap' || root === 'habits' || Object.hasOwn(res_.RESOURCES, root))) throw new HttpError(403, 'No disponible con clave');
+
+  if (root === 'tokens' && !extra) {
+    if (method === 'GET' && !id) return send(res, 200, { tokens: await listTokens(db, user.id) });
+    if (method === 'POST' && !id) return send(res, 201, { token: await createToken(db, user.id, (await readJson(req)).name) });
+    if (method === 'DELETE' && /^\d{1,9}$/.test(id || '')) { await removeToken(db, user.id, Number(id)); return send(res, 200, {}); }
+  }
 
   if (root === 'bootstrap' && method === 'GET') {
     const names = Object.keys(res_.RESOURCES);
