@@ -31,7 +31,7 @@ const ROUTES = {
 };
 const app = document.getElementById('app');
 const route = () => (ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'hoy');
-let main, nav, pill, side, shown, face, lastMood;
+let main, nav, pill, side, who, shown, face, lastMood;
 
 // Actualiza la mascota del menú y de la pestaña solo cuando cambia el ánimo
 function updateMood(announce = true) {
@@ -58,8 +58,9 @@ function render() {
   if (changed) view.classList.add('enter'); // animar solo al cambiar de sección
   shown = key;
   main.replaceChildren(view);
+  who.textContent = state.user.email || state.user.name || 'Sin cuenta';
   scrollTo({ top: scroll, behavior: 'instant' });
-  if (changed) { reveal(view); countUp(view); side.classList.remove('open'); }
+  if (changed) { reveal(view); countUp(view); }
   for (const a of nav.querySelectorAll('a')) a.classList.toggle('on', a.hash === `#${key}`);
   movePill();
   updateMood();
@@ -120,16 +121,16 @@ function shell() {
   }));
   main = h('main');
   side = h('aside.sidebar', {},
-    h('div.brand', {}, (face = mascot('tranquilo')), h('b.wordmark', {}, 'Habit', h('i', {}, 'ly'))),
+    h('div.brand', {}, (face = mascot('tranquilo')), h('div', {}, h('b.wordmark', {}, 'Habit', h('i', {}, 'ly')), h('small', {}, 'Tus metas en marcha'))),
     nav,
-    h('button.more-btn', { onclick: () => side.classList.toggle('open') }, icon('mas'), h('span', {}, 'Más')),
     h('div.side-foot', {},
-      h('button.icon', { onclick: () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'), title: 'Modo claro u oscuro' }, icon('tema')),
-      h('button.icon', { onclick: settings, title: 'Ajustes y notificaciones' }, icon('ajustes')),
-      h('button.icon', { onclick: invite, title: 'Invitar amigos' }, icon('invitar')),
-      !isLocal() && h('button.icon', { onclick: () => run(connectDialog), title: 'Conectar con Claude (API y MCP)' }, icon('conectar')),
-      h('button.icon', { title: isLocal() ? 'Salir del modo sin cuenta' : 'Cerrar sesión', onclick: () => run(async () => {
-          if (isLocal()) { leaveLocal(); clearTimer(); return location.reload(); } await disablePush().catch(() => {}); await api('POST', '/auth/logout'); clearTimer(); location.reload(); }) }, icon('salir'))));
+      h('div.side-tools', {},
+        h('button.icon', { onclick: () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'), title: 'Modo claro u oscuro' }, icon('tema')),
+        h('button.icon', { onclick: invite, title: 'Invitar amigos' }, icon('invitar')),
+        !isLocal() && h('button.icon', { onclick: () => run(connectDialog), title: 'Conectar con Claude (API y MCP)' }, icon('conectar')),
+        h('button.icon', { title: isLocal() ? 'Salir del modo sin cuenta' : 'Cerrar sesión', onclick: () => run(async () => {
+          if (isLocal()) { leaveLocal(); clearTimer(); return location.reload(); } await disablePush().catch(() => {}); await api('POST', '/auth/logout'); clearTimer(); location.reload(); }) }, icon('salir'))),
+      h('div.side-user', {}, (who = h('span')), h('button.icon', { onclick: settings, title: 'Ajustes y notificaciones' }, icon('ajustes')))));
   app.replaceChildren(h('div.layout', {}, side, main),
     h('button.fab', { title: 'Nueva tarea', 'aria-label': 'Nueva tarea', onclick: () => editTask() }, icon('crear')));
 }
