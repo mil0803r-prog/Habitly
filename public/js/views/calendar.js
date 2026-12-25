@@ -1,6 +1,6 @@
 import { h } from '../dom.js';
 import { state, updateItem } from '../store.js';
-import { editTask } from '../editors.js';
+import { editTask, setTaskDone } from '../editors.js';
 import { run, header } from '../ui.js';
 import { ymd, parseYmd, addDays, addMonths, startOfWeek, sameDay, hhmm, fmt, monthGrid, taskDay, pad } from '../dates.js';
 
@@ -60,7 +60,7 @@ function eventCard(ev, day) {
   const card = h(`div.event.cat-${task.category}${task.status === 'done' ? '.done' : ''}`, {
     tabIndex: 0, role: 'button',
     style: { top: `${(from / 60) * HOUR}px`, height: `${Math.max(18, ((to - from) / 60) * HOUR - 2)}px`, left: `${(col / cols) * 100}%`, width: `calc(${100 / cols}% - 4px)` },
-    onkeydown: (e) => e.key === 'Enter' && editTask(task),
+    onkeydown: (e) => e.key === 'Enter' && e.target === card && editTask(task),
     onpointerdown: (e) => {
       const grab = minutesAt(card.parentElement, e.clientY) - from;
       let target = { day, min: from };
@@ -80,6 +80,12 @@ function eventCard(ev, day) {
   },
   h('strong', {}, task.title),
   h('small', {}, `${timeLabel(from)} – ${timeLabel(to)}`),
+  // Casilla para marcarla hecha sin abrirla: no debe arrastrar la tarjeta
+  h('button.ev-check', {
+    type: 'button', role: 'checkbox', 'aria-checked': String(task.status === 'done'), 'aria-label': `Marcar como hecha: ${task.title}`,
+    onpointerdown: (e) => e.stopPropagation(),
+    onclick: (e) => { e.stopPropagation(); run(() => setTaskDone(task, task.status !== 'done', e.detail ? e : null)); },
+  }, '✓'),
   h('span.resize', {
     onpointerdown: (e) => {
       let duration = task.duration_min;
