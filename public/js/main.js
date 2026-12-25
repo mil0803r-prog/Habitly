@@ -11,6 +11,7 @@ import { enablePush, disablePush, syncPush } from './notifications.js';
 import { clearTimer } from './pomodoro.js';
 import { connectDialog } from './connect.js';
 import { setupSidebar } from './sidebar.js';
+import { assistantButton, close as closeAssistant } from './assistant.js';
 import { todayView } from './views/today.js';
 import { calendarView } from './views/calendar.js';
 import { tasksView } from './views/tasks.js';
@@ -132,7 +133,8 @@ function shell() {
           if (isLocal()) { leaveLocal(); clearTimer(); return location.reload(); } await disablePush().catch(() => {}); await api('POST', '/auth/logout'); clearTimer(); location.reload(); }) }, icon('salir'))),
       h('div.side-user', {}, (who = h('span')), h('button.icon', { onclick: settings, title: 'Ajustes y notificaciones' }, icon('ajustes')))));
   app.replaceChildren(h('div.layout', {}, side, main),
-    h('button.fab', { title: 'Nueva tarea', 'aria-label': 'Nueva tarea', onclick: () => editTask() }, icon('crear')));
+    h('button.fab', { title: 'Nueva tarea', 'aria-label': 'Nueva tarea', onclick: () => editTask() }, icon('crear')),
+    assistantButton());
 }
 
 function loginScreen(mode = 'login') {
@@ -154,6 +156,7 @@ function loginScreen(mode = 'login') {
   field('password', 'Contraseña (mínimo 8)', 'password', { minLength: 8, autocomplete: register ? 'new-password' : 'current-password' }),
   h('button.btn.lg', { type: 'submit' }, register ? 'Crear cuenta' : 'Entrar'),
   h('button.link', { type: 'button', onclick: () => loginScreen(register ? 'login' : 'register') }, register ? 'Ya tengo cuenta' : 'No tengo cuenta, quiero crearla'));
+  closeAssistant();
   app.replaceChildren(h('div.auth.enter', {}, form));
   offerGoogle(form);
 }

@@ -133,6 +133,14 @@ CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google_sub);
 
 -- Seguridad por filas sin políticas: la API pública de Supabase no puede leer nada.
 -- El servidor de Habitly entra como dueño de las tablas y no se ve afectado.
+-- Mensajes al asistente por día (la fila con usuario 0 es el total)
+CREATE TABLE IF NOT EXISTS assistant_usage (
+  user_id INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, day)
+);
+ALTER TABLE assistant_usage ENABLE ROW LEVEL SECURITY;
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE goals ENABLE ROW LEVEL SECURITY;

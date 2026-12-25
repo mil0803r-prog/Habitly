@@ -7,10 +7,11 @@ import { vapidKeys, subscribe, unsubscribe, sendToUser } from './push.js';
 import { runReminders } from './reminders.js';
 import { bearer, userByToken, listTokens, createToken, removeToken } from './tokens.js';
 import { mcp } from './mcp.js';
+import { assistant } from './assistant.js';
 
 const safeEqual = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-async function route(db, req, res) {
+async function route(db, req, res, client) {
   const url = new URL(req.url, 'http://localhost');
   const parts = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean);
   const [root, id, extra] = parts;
@@ -58,6 +59,8 @@ async function route(db, req, res) {
   if (!user) throw new HttpError(401, token ? 'Clave no válida' : 'Inicia sesión');
   // Una clave solo sirve para los datos: no cambia la cuenta ni crea otras claves
   if (token && !(root === 'bootstrap' || root === 'habits' || Object.hasOwn(res_.RESOURCES, root))) throw new HttpError(403, 'No disponible con clave');
+
+  if (root === 'assistant' && !id && method === 'POST') return send(res, 200, await assistant(db, user, await readJson(req), client));
 
   if (root === 'tokens' && !extra) {
     if (method === 'GET' && !id) return send(res, 200, { tokens: await listTokens(db, user.id) });
@@ -114,9 +117,9 @@ async function route(db, req, res) {
   throw new HttpError(404, 'Ruta no encontrada');
 }
 
-export function createApi(db) {
+export function createApi(db, { assistantClient: client } = {}) {
   return async (req, res) => {
-    try { await route(db, req, res); }
+    try { await route(db, req, res, client); }
     catch (e) {
       const status = e instanceof HttpError ? e.status : 500;
       if (status === 500) console.error(e);
