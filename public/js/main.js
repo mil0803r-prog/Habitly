@@ -10,6 +10,7 @@ import { run, toast, formDialog, options } from './ui.js';
 import { enablePush, disablePush, syncPush } from './notifications.js';
 import { clearTimer } from './pomodoro.js';
 import { connectDialog } from './connect.js';
+import { setupSidebar } from './sidebar.js';
 import { todayView } from './views/today.js';
 import { calendarView } from './views/calendar.js';
 import { tasksView } from './views/tasks.js';
@@ -184,6 +185,7 @@ async function start() {
 }
 
 setupEffects();
+setupSidebar();
 if (new URLSearchParams(location.search).has('auth_error')) {
   history.replaceState(null, '', location.pathname + location.hash);
   toast('No se pudo entrar con Google. Inténtalo de nuevo.');
