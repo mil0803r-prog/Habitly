@@ -18,6 +18,19 @@ export function connectionOptions(value, ca = process.env.DATABASE_CA, password 
 
 export const databaseUrl = () => process.env.DATABASE_URL || process.env.POSTGRES_URL;
 
+/** Explica por qué no se pudo conectar, sin mostrar la dirección ni la contraseña */
+export function connectionProblem(e, url = databaseUrl()) {
+  if (!url) return 'Falta configurar la base de datos (variable DATABASE_URL).';
+  let host = '';
+  try { host = new URL(url.trim()).hostname; } catch { return 'DATABASE_URL no es una dirección válida. Copia la de "Transaction pooler", que empieza por postgresql://'; }
+  if (/^db\..+\.supabase\.co$/.test(host)) return 'DATABASE_URL es la conexión "Direct", que no funciona en Vercel. Usa la de "Transaction pooler".';
+  if (e?.code === '28P01' || /password authentication|SASL|SCRAM/i.test(e?.message)) return 'La contraseña de la base es incorrecta. Revisa DATABASE_PASSWORD.';
+  if (['ENOTFOUND', 'ENETUNREACH', 'ECONNREFUSED', 'ETIMEDOUT'].includes(e?.code)) return `No se encuentra el servidor de la base (${e.code}). Revisa DATABASE_URL.`;
+  if (/tenant.*not found|user not found/i.test(e?.message)) return 'Supabase no reconoce el usuario. Vuelve a copiar la dirección de "Transaction pooler".';
+  const code = /^[A-Z0-9_]{3,40}$/.test(e?.code) ? ` (código ${e.code})` : '';
+  return `No se pudo conectar con la base de datos${code}. Revisa DATABASE_URL.`;
+}
+
 /** Devuelve { query(sql, params), close() }. Postgres si hay DATABASE_URL; si no, PGlite local. */
 export async function openDb({ url = databaseUrl(), dataDir = '.data/pg' } = {}) {
   const schema = await readFile(schemaUrl, 'utf8');

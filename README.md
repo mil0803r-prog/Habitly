@@ -41,3 +41,10 @@ Cada persona las activa en ⚙️ Ajustes. En iPhone hay que añadir antes la ap
 | `public/` | La app: `js/views/` tiene una pantalla por archivo |
 | `api/` | Entrada para Vercel |
 | `test/` | Pruebas (`npm test`) |
+
+## Variables en Vercel
+- `DATABASE_URL`: en Supabase, la de **Transaction pooler** (no la "Direct").
+- `DATABASE_PASSWORD`: opcional, para no editar la dirección.
+- `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`: activan "Entrar con Google". Dirección de redirección: `https://TU-DOMINIO/api/auth/google/callback`.
+
+Los cambios en las variables se aplican al volver a desplegar desde `main`.
