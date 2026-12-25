@@ -1,4 +1,19 @@
-.calendar-view .view-head h1 { min-width: 14ch; }
+.calendar-view .view-head h1 { min-width: 14ch; font-size: 1.9rem; }
+.calendar-view .view-head .sub { color: var(--accent); font-weight: 700; }
+@media (max-width: 820px) {
+  .calendar-view .view-head h1 { font-size: 1.6rem; }
+  /* Una sola fila de controles; para crear ya está el botón + */
+  .calendar-view .actions { width: 100%; flex-wrap: nowrap; gap: .25rem; }
+  .calendar-view .actions .create { display: none; }
+  .calendar-view .actions .icon { width: 34px; flex: none; font-size: 1.3rem; }
+  .calendar-view .actions .go-today { padding-inline: .7rem; }
+  .calendar-view .segmented { margin-left: auto; }
+  .calendar-view .segmented button { padding-inline: .6rem; }
+  /* En vista Día la fecha ya está arriba: no se repite dentro de la rejilla */
+  .time-grid:not(:has(.day-name:nth-of-type(7))) .grid-head { display: none; }
+  .grid-scroll { height: calc(100dvh - 190px); }
+}
+@media (max-width: 360px) { .calendar-view .segmented button { padding-inline: .4rem; font-size: .8rem; } .calendar-view .actions .go-today { padding-inline: .45rem; } }
 .cal { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 1rem; align-items: start; }
 .cal-side { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem; box-shadow: var(--shadow); }
 .cal-side { display: flex; flex-direction: column; min-width: 0; }

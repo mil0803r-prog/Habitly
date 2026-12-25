@@ -211,16 +211,22 @@ function rerender() {
     view.date = view.mode === 'month' ? addMonths(view.date, n) : addDays(view.date, n * (view.mode === 'week' ? 7 : 1));
     rerender();
   };
-  const title = view.mode === 'day' ? fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }) : fmt(d, { month: 'long', year: 'numeric' });
+  // La fecha manda: el día o el mes en grande y el resto debajo
+  const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+  const title = view.mode === 'day' ? capital(`${fmt(d, { weekday: 'long' })} ${d.getDate()}`) : capital(fmt(d, { month: 'long' }));
+  const detail = view.mode === 'day' ? capital(fmt(d, { month: 'long', year: 'numeric' }))
+    : view.mode === 'week' ? `Del ${fmt(days[0], { day: 'numeric', month: 'short' })} al ${fmt(days[6], { day: 'numeric', month: 'short' })} de ${days[6].getFullYear()}`
+      : String(d.getFullYear());
   container.replaceChildren(
     header(title,
-      h('button.btn.ghost', { onclick: () => { view.date = new Date(); view.scroll = null; rerender(); } }, 'Hoy'),
+      h('button.btn.ghost.go-today', { onclick: () => { view.date = new Date(); view.scroll = null; rerender(); } }, 'Hoy'),
       h('button.icon', { onclick: () => step(-1), 'aria-label': 'Anterior' }, '‹'),
       h('button.icon', { onclick: () => step(1), 'aria-label': 'Siguiente' }, '›'),
       h('div.segmented', {}, [['day', 'Día'], ['week', 'Semana'], ['month', 'Mes']].map(([m, label]) =>
         h('button', { class: view.mode === m ? 'on' : '', onclick: () => { view.mode = m; rerender(); } }, label))),
-      h('button.btn', { onclick: () => editTask({}, { due_date: ymd(view.date) }) }, '+ Crear')),
+      h('button.btn.create', { onclick: () => editTask({}, { due_date: ymd(view.date) }) }, '+ Crear')),
     h('div.cal', {}, sidePanel(), view.mode === 'month' ? monthView() : timeGrid(days)));
+  container.querySelector('.view-head h1').after(h('p.sub', {}, detail));
 }
 
 export function calendarView() {
