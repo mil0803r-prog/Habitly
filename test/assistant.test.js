@@ -27,11 +27,24 @@ test('asistente: usa herramientas, cuenta el gasto, exige sesión y respeta los 
     return { status: r.status, data: await r.json(), cookie: r.headers.getSetCookie()[0]?.split(';')[0] };
   };
   const { cookie } = await call('POST', '/auth/register', { email: `ia${Date.now()}@t.co`, password: 'clave-segura-1', name: 'Ana' });
-  const ask = (c, model) => call('POST', '/assistant', { model, messages: [{ role: 'user', text: 'agenda gimnasio' }] }, c);
+  const ask = (c) => call('POST', '/assistant', { messages: [{ role: 'user', text: 'agenda gimnasio' }] }, c);
+  delete process.env.OPENAI_API_KEY;
+  assert.equal((await ask(cookie)).status, 503, 'sin clave no responde');
+  // La clave propia se guarda cifrada y no vuelve al navegador
+  const key = `sk-proj-${'a'.repeat(40)}WXYZ`;
+  assert.equal((await call('PUT', '/assistant', { key: 'hola' }, cookie)).status, 400);
+  const saved = await call('PUT', '/assistant', { key }, cookie);
+  assert.equal(saved.data.hint, 'WXYZ');
+  assert.equal(saved.data.model, 'gpt-6-luna');
+  assert.ok(!JSON.stringify(saved.data).includes(key));
+  assert.ok(!(await db.query('SELECT key_enc FROM user_ai')).some((r) => r.key_enc?.includes('sk-')));
+  assert.equal((await call('PUT', '/assistant', { removeKey: true }, cookie)).data.own, false);
+  process.env.OPENAI_API_KEY = 'sk-compartida';
 
   assert.equal((await ask()).status, 401);
-  assert.equal((await ask(cookie, 'otro-modelo')).status, 400);
-  const first = await ask(cookie, 'gpt-6.1-terra');
+  assert.equal((await call('PUT', '/assistant', { model: 'otro' }, cookie)).status, 400);
+  await call('PUT', '/assistant', { model: 'gpt-6.1-terra' }, cookie);
+  const first = await ask(cookie);
   assert.equal(first.data.reply, 'Listo, anotado.');
   assert.equal(first.data.changed, true);
   assert.equal(first.data.usage.today, 1);
@@ -40,6 +53,7 @@ test('asistente: usa herramientas, cuenta el gasto, exige sesión y respeta los 
   assert.equal((await call('GET', '/bootstrap', null, cookie)).data.tasks[0].title, 'Gimnasio');
   assert.ok(!seen[0].tools.some((x) => x.name === 'borrar_tarea'));
   assert.match(seen[1].input.at(-1).output, /^Error/, 'borrar no está permitido');
+  await call('PUT', '/assistant', { model: 'gpt-6-luna' }, cookie);
   assert.equal((await ask(cookie)).status, 200);
   assert.equal(seen.at(-1).model, 'gpt-6-luna');
   assert.equal((await ask(cookie)).status, 429);

@@ -142,6 +142,14 @@ CREATE TABLE IF NOT EXISTS assistant_usage (
   PRIMARY KEY (user_id, day)
 );
 ALTER TABLE assistant_usage ENABLE ROW LEVEL SECURITY;
+-- Clave de OpenAI de cada persona (cifrada) y modelo elegido
+CREATE TABLE IF NOT EXISTS user_ai (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  key_enc TEXT,
+  key_hint TEXT,
+  model TEXT
+);
+ALTER TABLE user_ai ENABLE ROW LEVEL SECURITY;
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE goals ENABLE ROW LEVEL SECURITY;

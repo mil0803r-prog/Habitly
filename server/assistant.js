@@ -2,6 +2,7 @@
 import OpenAI from 'openai';
 import { HttpError } from './http.js';
 import { TOOLS, callTool } from './mcp.js';
+import { seal, open } from './secret.js';
 
 // Precios en dólares por millón de tokens (developers.openai.com/api/docs/pricing, diciembre 2026)
 export const MODELS = [
@@ -11,7 +12,6 @@ export const MODELS = [
   { id: 'gpt-6.3-astra', name: 'GPT-6.3 Astra', note: 'el más potente y caro', input: 8, cached: 0.4, output: 40 },
 ];
 
-const enabled = () => Boolean(process.env.OPENAI_API_KEY);
 // Cada mensaje cuesta dinero al dueño de la clave: tope diario por persona y en total, y presupuesto al mes
 const setting = (name, fallback) => Number(process.env[name]) || fallback;
 const limits = () => ({ daily: setting('ASSISTANT_DAILY_LIMIT', 30), total: setting('ASSISTANT_DAILY_TOTAL', 200), budget: setting('ASSISTANT_MONTHLY_USD', 5) });
@@ -43,13 +43,42 @@ async function month(db, id) {
   return Number(row.cost);
 }
 
+// Cada persona puede poner su propia clave en Ajustes; si no, se usa la del servidor (OPENAI_API_KEY)
+async function settings(db, user) {
+  const [row] = await db.query('SELECT * FROM user_ai WHERE user_id = $1', [user.id]);
+  const own = row?.key_enc ? open(row.key_enc, user.id) : null;
+  const model = MODELS.find((m) => m.id === (row?.model || process.env.ASSISTANT_MODEL)) || MODELS[0];
+  return { own, hint: own ? row.key_hint : null, apiKey: own || process.env.OPENAI_API_KEY || null, model };
+}
+
 export async function assistantInfo(db, user) {
   const { daily, budget } = limits();
+  const { own, hint, apiKey, model } = await settings(db, user);
   const [row] = await db.query('SELECT count FROM assistant_usage WHERE user_id = $1 AND day = $2', [user.id, today()]);
   return {
-    enabled: enabled(), models: MODELS, model: process.env.ASSISTANT_MODEL || MODELS[0].id,
-    usage: { today: row?.count ?? 0, limit: daily, mine: await month(db, user.id), all: await month(db, 0), budget },
+    enabled: Boolean(apiKey), own: Boolean(own), hint, models: MODELS, model: model.id,
+    usage: { today: row?.count ?? 0, limit: daily, mine: await month(db, user.id), ...(own ? {} : { all: await month(db, 0), budget }) },
   };
+}
+
+export async function saveAssistant(db, user, body, client) {
+  const [row] = await db.query('SELECT * FROM user_ai WHERE user_id = $1', [user.id]);
+  let keyEnc = row?.key_enc ?? null;
+  let hint = row?.key_hint ?? null;
+  if (body.removeKey) keyEnc = hint = null;
+  else if (body.key) {
+    const key = String(body.key).trim();
+    if (!/^sk-[\w-]{20,300}$/.test(key)) throw new HttpError(400, 'Esa no parece una clave de OpenAI: empieza por sk-');
+    try { await (client || new OpenAI({ apiKey: key, timeout: 15_000, maxRetries: 0 })).models?.list(); }
+    catch (e) { if (e instanceof OpenAI.AuthenticationError) throw new HttpError(400, 'OpenAI no reconoce esa clave. Cópiala otra vez.'); }
+    keyEnc = seal(key, user.id);
+    hint = key.slice(-4);
+  }
+  const model = body.model ?? row?.model ?? null;
+  if (model && !MODELS.some((m) => m.id === model)) throw new HttpError(400, 'Modelo no disponible');
+  await db.query(`INSERT INTO user_ai (user_id, key_enc, key_hint, model) VALUES ($1,$2,$3,$4)
+    ON CONFLICT (user_id) DO UPDATE SET key_enc = $2, key_hint = $3, model = $4`, [user.id, keyEnc, hint, model]);
+  return assistantInfo(db, user);
 }
 
 async function count(db, id, max) {
@@ -64,16 +93,16 @@ function cost(model, usage) {
 }
 
 export async function assistant(db, user, body, client) {
-  if (!client && !enabled()) throw new HttpError(503, 'El asistente aún no está activado: falta la clave OPENAI_API_KEY en Vercel.');
+  const { own, apiKey, model } = await settings(db, user);
+  if (!apiKey) throw new HttpError(503, 'Falta la clave de OpenAI: ponla en Ajustes.');
   const input = history(body.messages);
-  const model = MODELS.find((m) => m.id === (body.model || process.env.ASSISTANT_MODEL || MODELS[0].id));
-  if (!model) throw new HttpError(400, 'Modelo no disponible');
   const { daily, total, budget } = limits();
-  if (await month(db, 0) >= budget) throw new HttpError(429, 'Se gastó el presupuesto del asistente de este mes.');
+  // El tope total y el presupuesto protegen la clave compartida; con clave propia no aplican
+  if (!own && await month(db, 0) >= budget) throw new HttpError(429, 'Se gastó el presupuesto del asistente de este mes.');
   if (!await count(db, user.id, daily)) throw new HttpError(429, 'Llegaste al límite de mensajes de hoy. Mañana seguimos.');
-  if (!await count(db, 0, total)) throw new HttpError(429, 'El asistente llegó a su límite de hoy. Mañana seguimos.');
+  if (!own && !await count(db, 0, total)) throw new HttpError(429, 'El asistente llegó a su límite de hoy. Mañana seguimos.');
 
-  client ||= new OpenAI({ timeout: 60_000, maxRetries: 1 });
+  client ||= new OpenAI({ apiKey, timeout: 60_000, maxRetries: 1 });
   let changed = false;
   const done = async (reply) => ({ reply, changed, ...(await assistantInfo(db, user)) });
   for (let step = 0; step < MAX_STEPS; step++) {
@@ -86,12 +115,12 @@ export async function assistant(db, user, body, client) {
       });
     } catch (e) {
       console.error(e.status, e.message);
-      if (e instanceof OpenAI.AuthenticationError) throw new HttpError(502, 'La clave OPENAI_API_KEY no es válida.');
+      if (e instanceof OpenAI.AuthenticationError) throw new HttpError(502, 'La clave de OpenAI no es válida. Cámbiala en Ajustes.');
       if (e instanceof OpenAI.RateLimitError) throw new HttpError(429, 'OpenAI no aceptó la petición: revisa que la cuenta tenga saldo, o prueba en un minuto.');
-      throw new HttpError(502, 'El asistente no respondió. Prueba otra vez o elige otro modelo.');
+      throw new HttpError(502, 'El asistente no respondió. Prueba otra vez o elige otro modelo en Ajustes.');
     }
     const spent = cost(model, response.usage);
-    await db.query('UPDATE assistant_usage SET cost = cost + $1 WHERE user_id IN ($2, 0) AND day = $3', [spent, user.id, today()]);
+    await db.query('UPDATE assistant_usage SET cost = cost + $1 WHERE user_id IN ($2, $3) AND day = $4', [spent, user.id, own ? user.id : 0, today()]);
     const calls = response.output.filter((item) => item.type === 'function_call');
     if (!calls.length) return done(response.output_text?.trim() || 'No pude completar la respuesta. Inténtalo de nuevo.');
     input.push(...response.output);

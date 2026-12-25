@@ -7,7 +7,7 @@ import { vapidKeys, subscribe, unsubscribe, sendToUser } from './push.js';
 import { runReminders } from './reminders.js';
 import { bearer, userByToken, listTokens, createToken, removeToken } from './tokens.js';
 import { mcp } from './mcp.js';
-import { assistant, assistantInfo } from './assistant.js';
+import { assistant, assistantInfo, saveAssistant } from './assistant.js';
 
 const safeEqual = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
@@ -61,6 +61,7 @@ async function route(db, req, res, client) {
   if (token && !(root === 'bootstrap' || root === 'habits' || Object.hasOwn(res_.RESOURCES, root))) throw new HttpError(403, 'No disponible con clave');
 
   if (root === 'assistant' && !id && method === 'GET') return send(res, 200, await assistantInfo(db, user));
+  if (root === 'assistant' && !id && method === 'PUT') return send(res, 200, await saveAssistant(db, user, await readJson(req), client));
   if (root === 'assistant' && !id && method === 'POST') return send(res, 200, await assistant(db, user, await readJson(req), client));
 
   if (root === 'tokens' && !extra) {

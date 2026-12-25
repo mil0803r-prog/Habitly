@@ -12,6 +12,7 @@ import { clearTimer } from './pomodoro.js';
 import { connectDialog } from './connect.js';
 import { setupSidebar } from './sidebar.js';
 import { assistantButton, close as closeAssistant } from './assistant.js';
+import { assistantSettings } from './assistant-settings.js';
 import { todayView } from './views/today.js';
 import { calendarView } from './views/calendar.js';
 import { tasksView } from './views/tasks.js';
@@ -96,14 +97,17 @@ async function offerAccount() {
 }
 
 function settings() {
+  const ai = !isLocal() && assistantSettings();
   formDialog({
     title: 'Ajustes',
     fields: [
       { name: 'name', label: 'Tu nombre', value: state.user.name, maxLength: 80 },
       { name: 'currency', label: 'Moneda', type: 'select', options: ['COP', 'USD', 'EUR', 'MXN', 'PEN', 'CLP', 'ARS'].map((c) => [c, c]), value: state.user.currency },
       { name: 'push', label: 'Notificaciones en este dispositivo', type: 'select', options: [['', 'No cambiar'], ['on', 'Activar'], ['off', 'Desactivar']], value: '' },
+      ai && { name: 'ai', label: 'Asistente de IA (OpenAI)', node: ai },
     ],
-    onSave: async ({ push, ...data }) => {
+    onSave: async ({ push, ai: assistantData, ...data }) => {
+      if (assistantData) await api('PUT', '/assistant', assistantData);
       Object.assign(state, await api('PATCH', '/me', data));
       render();
       if (push === 'on') await enablePush();
@@ -134,7 +138,7 @@ function shell() {
       h('div.side-user', {}, (who = h('span')), h('button.icon', { onclick: settings, title: 'Ajustes y notificaciones' }, icon('ajustes')))));
   app.replaceChildren(h('div.layout', {}, side, main),
     h('button.fab', { title: 'Nueva tarea', 'aria-label': 'Nueva tarea', onclick: () => editTask() }, icon('crear')),
-    assistantButton());
+    assistantButton(settings));
 }
 
 function loginScreen(mode = 'login') {
