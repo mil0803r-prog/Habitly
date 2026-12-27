@@ -104,6 +104,7 @@ export function editGoal(g = {}) {
     money && { name: 'target_amount', label: '¿Cuánto quieres juntar?', type: 'number', min: 1, step: 'any', value: g.target_amount ?? '', required: true, half: true },
     money && { name: 'saved_amount', label: '¿Cuánto llevas?', type: 'number', min: 0, step: 'any', value: g.saved_amount ?? 0, half: true },
     !money && { name: 'kind', label: 'Tipo', type: 'select', options: [['meta', 'Meta personal'], ['proposito', 'Propósito (de vida o del año)']], value: g.kind || 'meta', half: true },
+    { name: 'term', label: 'Plazo', type: 'select', options: [['', 'Sin plazo'], ['corto', 'Corto plazo (menos de 1 año)'], ['mediano', 'Mediano plazo (1 a 3 años)']], value: g.term || '', half: true },
     category(g.category || (money ? 'negocio' : 'personal')),
     { name: 'why', label: '¿Por qué es importante?', type: 'textarea', value: g.why },
     { name: 'target_date', label: 'Fecha objetivo', type: 'date', value: g.target_date, half: true },

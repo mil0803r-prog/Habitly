@@ -6,17 +6,24 @@ import { header, progress, catDot } from '../ui.js';
 import { prettyDate } from '../dates.js';
 import { goalPct } from './today.js';
 
+const TERMS = [['', 'Todas'], ['corto', 'Corto plazo'], ['mediano', 'Mediano plazo']];
+let term = ''; // filtro elegido; se conserva al volver a la sección
+
 export function goalsView() {
+  const root = h('section');
+  // Lo nuevo nace en el plazo que se está mirando
+  const create = (kind) => editGoal({ kind, term });
   const block = (kind, title, add) => {
-    const goals = state.goals.filter((g) => g.kind === kind);
+    const goals = state.goals.filter((g) => g.kind === kind && (!term || g.term === term));
     if (!goals.length && !add) return false;
-    return [h('h2.section', {}, title), h('div.cards', {}, !goals.length && h('button.card.new-goal', { type: 'button', onclick: () => editGoal({ kind }) }, add), goals.map((g) => {
+    return [h('h2.section', {}, title), h('div.cards', {}, !goals.length && h('button.card.new-goal', { type: 'button', onclick: () => create(kind) }, add), goals.map((g) => {
       const pct = goalPct(g);
       const projects = state.projects.filter((p) => p.goal_id === g.id);
       const habits = state.habits.filter((x) => x.goal_id === g.id);
       const link = { goal_id: g.id, category: g.category };
       return h(`div.card${g.status === 'done' ? '.won' : ''}`, {},
         h('h2', {}, catDot(g.category), h('button.link.goal-title', { onclick: () => editGoal(g) }, g.title), g.status === 'done' && ' 🏆'),
+        g.term && h('span.goal-tag', {}, g.term === 'corto' ? '⚡ Corto plazo' : '🧭 Mediano plazo'),
         g.why && h('p', {}, g.why),
         progress(pct, g.category),
         h('small', {}, `${pct}%${g.target_date ? ` · para ${prettyDate(g.target_date)}` : ''}`),
@@ -34,11 +41,16 @@ export function goalsView() {
             h('button.pill.add', { type: 'button', onclick: () => editHabit(link) }, '+ Hábito'))));
     }))];
   };
-  return h('section', {},
+  const draw = () => root.replaceChildren(...[
     header('Metas y propósitos',
-      h('button.btn', { onclick: () => editGoal({ kind: 'financiera' }) }, '+ Financiera'),
-      h('button.btn.ghost', { onclick: () => editGoal({ kind: 'meta' }) }, '+ Personal')),
+      h('button.btn', { onclick: () => create('financiera') }, '+ Financiera'),
+      h('button.btn.ghost', { onclick: () => create('meta') }, '+ Personal')),
+    h('div.segmented.terms', {}, TERMS.map(([value, label]) =>
+      h('button', { class: term === value ? 'on' : '', 'aria-pressed': String(term === value), onclick: () => { term = value; draw(); } }, label))),
     block('financiera', '💰 Metas financieras', '+ Crear meta financiera'),
     block('meta', '🌱 Metas personales', '+ Crear meta personal'),
-    block('proposito', '✨ Propósitos'));
+    block('proposito', '✨ Propósitos'),
+  ].flat().filter(Boolean));
+  draw();
+  return root;
 }
