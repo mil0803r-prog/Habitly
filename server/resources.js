@@ -22,6 +22,7 @@ const date = (v) => {
 const datetime = (v) => { const d = new Date(v); if (Number.isNaN(d.getTime())) throw new HttpError(400, 'Fecha y hora no válidas'); return d.toISOString(); };
 const time = (v) => { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) throw new HttpError(400, 'Hora no válida'); return v; };
 const amount = (v) => { const n = Number(v); if (!Number.isFinite(n) || n <= 0 || n > 1e13) throw new HttpError(400, 'Monto no válido'); return n; };
+const balance = (v) => { const n = Number(v || 0); if (!Number.isFinite(n) || n < 0 || n > 1e13) throw new HttpError(400, 'Monto no válido'); return n; };
 const weekdays = (v) => {
   if (!Array.isArray(v) || !v.length) throw new HttpError(400, 'Elige al menos un día');
   return JSON.stringify([...new Set(v.map(int(0, 6)))].sort());
@@ -43,7 +44,7 @@ export const RESOURCES = {
   },
   projects: { name: text(120, { required: true }), description: text(2000), category: oneOf(CATEGORIES), due_date: nullable(date), goal_id: ref('goals') },
   goals: {
-    title: text(160, { required: true }), why: text(2000), kind: oneOf(['meta', 'proposito']),
+    title: text(160, { required: true }), why: text(2000), kind: oneOf(['meta', 'financiera', 'proposito']), target_amount: nullable(amount), saved_amount: balance,
     category: oneOf(CATEGORIES), target_date: nullable(date), progress: int(0, 100), status: oneOf(['active', 'done']),
   },
   habits: { name: text(120, { required: true }), category: oneOf(CATEGORIES), days: weekdays, reminder_time: nullable(time), goal_id: ref('goals') },

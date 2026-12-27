@@ -96,15 +96,29 @@ export const editProject = (p = {}) => simpleEditor('projects', 'proyecto', [
   { name: 'goal_id', label: 'Aporta a la meta', type: 'select', options: refOptions(state.goals, 'title', 'Ninguna'), value: p.goal_id ?? '' },
 ], p);
 
-export const editGoal = (g = {}) => simpleEditor('goals', 'meta o propósito', [
-  { name: 'title', label: '¿Qué quieres lograr?', value: g.title, required: true, maxLength: 160 },
-  { name: 'kind', label: 'Tipo', type: 'select', options: [['meta', 'Meta (con fecha)'], ['proposito', 'Propósito (de vida o del año)']], value: g.kind || 'meta', half: true },
-  category(g.category || 'personal'),
-  { name: 'why', label: '¿Por qué es importante?', type: 'textarea', value: g.why },
-  { name: 'target_date', label: 'Fecha objetivo', type: 'date', value: g.target_date, half: true },
-  { name: 'progress', label: 'Avance manual % (si no tiene tareas ni hábitos)', type: 'number', min: 0, max: 100, value: g.progress ?? 0, half: true },
-  { name: 'status', label: 'Estado', type: 'select', options: [['active', 'En marcha'], ['done', 'Lograda']], value: g.status || 'active' },
-], g);
+// La meta financiera se mide en dinero; la personal y el propósito, en tareas y hábitos
+export function editGoal(g = {}) {
+  const money = g.kind === 'financiera';
+  return simpleEditor('goals', money ? 'meta financiera' : g.kind === 'proposito' ? 'propósito' : 'meta personal', [
+    { name: 'title', label: '¿Qué quieres lograr?', value: g.title, required: true, maxLength: 160, placeholder: money ? 'Ahorrar para mi local' : 'Correr 5 kilómetros' },
+    money && { name: 'target_amount', label: '¿Cuánto quieres juntar?', type: 'number', min: 1, step: 'any', value: g.target_amount ?? '', required: true, half: true },
+    money && { name: 'saved_amount', label: '¿Cuánto llevas?', type: 'number', min: 0, step: 'any', value: g.saved_amount ?? 0, half: true },
+    !money && { name: 'kind', label: 'Tipo', type: 'select', options: [['meta', 'Meta personal'], ['proposito', 'Propósito (de vida o del año)']], value: g.kind || 'meta', half: true },
+    category(g.category || (money ? 'negocio' : 'personal')),
+    { name: 'why', label: '¿Por qué es importante?', type: 'textarea', value: g.why },
+    { name: 'target_date', label: 'Fecha objetivo', type: 'date', value: g.target_date, half: true },
+    !money && { name: 'progress', label: 'Avance manual % (si no tiene tareas ni hábitos)', type: 'number', min: 0, max: 100, value: g.progress ?? 0, half: true },
+    { name: 'status', label: 'Estado', type: 'select', options: [['active', 'En marcha'], ['done', 'Lograda']], value: g.status || 'active' },
+  ].filter(Boolean), g, money ? { kind: 'financiera' } : {});
+}
+
+/** Suma dinero a una meta financiera sin abrir todo el formulario */
+export const addSavings = (g) => formDialog({
+  title: `Sumar a “${g.title}”`,
+  fields: [{ name: 'add', label: '¿Cuánto vas a sumar?', type: 'number', min: 0.01, step: 'any', required: true }],
+  saveLabel: 'Sumar',
+  onSave: ({ add }) => updateItem('goals', g.id, { saved_amount: (g.saved_amount || 0) + Number(add) }),
+});
 
 const DAY_NAMES = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 function dayPicker(initial) {

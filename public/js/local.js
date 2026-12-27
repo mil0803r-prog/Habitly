@@ -3,12 +3,12 @@
 const FLAG = 'habitly.local';
 const KEY = 'habitly.data';
 const TABLES = ['tasks', 'projects', 'goals', 'habits', 'notes', 'transactions', 'pomodoros', 'reviews'];
-const NUMBERS = ['amount', 'duration_min', 'reminder_min', 'project_id', 'goal_id', 'task_id', 'progress', 'score', 'minutes'];
-const NULLABLE = ['reminder_min', 'project_id', 'goal_id', 'task_id', 'due_date', 'start_at', 'target_date', 'reminder_time'];
+const NUMBERS = ['amount', 'target_amount', 'saved_amount', 'duration_min', 'reminder_min', 'project_id', 'goal_id', 'task_id', 'progress', 'score', 'minutes'];
+const NULLABLE = ['target_amount', 'reminder_min', 'project_id', 'goal_id', 'task_id', 'due_date', 'start_at', 'target_date', 'reminder_time'];
 const DEFAULTS = {
   tasks: { notes: '', category: 'personal', priority: 'media', status: 'todo', due_date: null, start_at: null, duration_min: 60, reminder_min: null, repeat: 'none', subtasks: [], project_id: null, goal_id: null, completed_at: null },
   projects: { description: '', category: 'trabajo', due_date: null, goal_id: null },
-  goals: { why: '', kind: 'meta', category: 'personal', target_date: null, progress: 0, status: 'active' },
+  goals: { why: '', kind: 'meta', category: 'personal', target_date: null, progress: 0, status: 'active', target_amount: null, saved_amount: 0 },
   habits: { category: 'salud', days: [0, 1, 2, 3, 4, 5, 6], reminder_time: null, goal_id: null },
   notes: { title: '', body: '', color: 'amarillo', pinned: false },
   transactions: { category: 'negocio' },

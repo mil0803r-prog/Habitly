@@ -74,6 +74,7 @@ function habitPct(habits) {
 /** Promedio entre las tareas (propias y de sus proyectos) y la constancia de sus hábitos */
 export function goalPct(goal) {
   if (goal.status === 'done') return 100;
+  if (goal.kind === 'financiera') return goal.target_amount ? Math.min(100, Math.round((goal.saved_amount / goal.target_amount) * 100)) : 0;
   const projects = state.projects.filter((p) => p.goal_id === goal.id).map((p) => p.id);
   const tasks = state.tasks.filter((t) => t.goal_id === goal.id || projects.includes(t.project_id));
   const parts = [
