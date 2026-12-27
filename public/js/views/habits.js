@@ -3,6 +3,7 @@ import { state, toggleHabit } from '../store.js';
 import { editHabit } from '../editors.js';
 import { run, header, empty, catDot, confetti } from '../ui.js';
 import { ymd, addDays, startOfWeek, today, fmt } from '../dates.js';
+import { goalTag } from './links.js';
 
 function streak(habit, done) {
   let count = 0;
@@ -25,6 +26,7 @@ export function habitsView() {
         h('div.habit-head', {},
           h('button.link', { onclick: () => editHabit(x) }, catDot(x.category), x.name),
           h('span.streak', {}, `🔥 ${streak(x, done)}`)),
+        goalTag(x.goal_id),
         h('div.week', {}, week.map((d) => {
           const key = ymd(d);
           return h(`button.day.cat-${x.category}${done.has(key) ? '.on' : ''}${x.days.includes(d.getDay()) ? '' : '.off'}`, {

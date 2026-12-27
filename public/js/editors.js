@@ -102,7 +102,7 @@ export const editGoal = (g = {}) => simpleEditor('goals', 'meta o propósito', [
   category(g.category || 'personal'),
   { name: 'why', label: '¿Por qué es importante?', type: 'textarea', value: g.why },
   { name: 'target_date', label: 'Fecha objetivo', type: 'date', value: g.target_date, half: true },
-  { name: 'progress', label: 'Avance manual % (si no tiene tareas)', type: 'number', min: 0, max: 100, value: g.progress ?? 0, half: true },
+  { name: 'progress', label: 'Avance manual % (si no tiene tareas ni hábitos)', type: 'number', min: 0, max: 100, value: g.progress ?? 0, half: true },
   { name: 'status', label: 'Estado', type: 'select', options: [['active', 'En marcha'], ['done', 'Lograda']], value: g.status || 'active' },
 ], g);
 
@@ -121,6 +121,7 @@ export const editHabit = (habit = {}) => simpleEditor('habits', 'hábito', [
   { name: 'name', label: 'Hábito', value: habit.name, required: true, maxLength: 120, placeholder: 'Leer 20 minutos' },
   { name: 'days', label: 'Días', node: dayPicker(habit.days || [0, 1, 2, 3, 4, 5, 6]) },
   category(habit.category || 'salud'),
+  { name: 'goal_id', label: 'Aporta a la meta', type: 'select', options: refOptions(state.goals, 'title', 'Ninguna'), value: habit.goal_id ?? '' },
   { name: 'reminder_time', label: 'Recordarme a las', type: 'time', value: habit.reminder_time, half: true },
 ], habit);
 

@@ -1,8 +1,9 @@
 import { h } from '../dom.js';
 import { state, updateItem } from '../store.js';
-import { editProject, editTask } from '../editors.js';
+import { editProject, editTask, editHabit } from '../editors.js';
 import { run, header, empty, progress, catDot, confetti } from '../ui.js';
 import { prettyDate } from '../dates.js';
+import { takeWanted, goalTag, habitPill } from './links.js';
 
 let openId = null;
 const COLUMNS = [['todo', 'Por hacer'], ['doing', 'En curso'], ['done', 'Hecho']];
@@ -14,6 +15,7 @@ const stats = (p) => {
 
 export function projectsView() {
   const root = h('section');
+  openId = takeWanted() ?? openId;
   const draw = () => {
     const project = state.projects.find((p) => p.id === openId);
     root.replaceChildren(...(project ? board(project) : grid()));
@@ -25,6 +27,7 @@ export function projectsView() {
       return h('button.card.click', { onclick: () => { openId = p.id; draw(); } },
         h('h2', {}, catDot(p.category), p.name),
         h('p', {}, p.description || 'Sin descripción'),
+        state.goals.some((g) => g.id === p.goal_id) && h('span.goal-tag', {}, `🎯 ${state.goals.find((g) => g.id === p.goal_id).title}`),
         progress(s.pct, p.category),
         h('small', {}, `${s.done}/${s.tasks.length} tareas · ${s.pct}%${p.due_date ? ` · vence ${prettyDate(p.due_date)}` : ''}`));
     })) : empty('folder', 'Aún no tienes proyectos', 'Un proyecto agrupa las tareas que van hacia un mismo resultado.'),
@@ -35,6 +38,11 @@ export function projectsView() {
       h('button.btn.ghost', { onclick: () => editProject(p) }, 'Editar'),
       h('button.btn', { onclick: () => editTask({}, { project_id: p.id, category: p.category }) }, '+ Tarea')),
     progress(stats(p).pct, p.category),
+    h('div.card.linked', {},
+      goalTag(p.goal_id) ?? h('button.pill.add', { type: 'button', onclick: () => editProject(p) }, '+ Conectar a una meta'),
+      p.goal_id && h('div.pills', {},
+        state.habits.filter((x) => x.goal_id === p.goal_id).map(habitPill),
+        h('button.pill.add', { type: 'button', onclick: () => editHabit({ goal_id: p.goal_id, category: p.category }) }, '+ Hábito'))),
     h('div.board', {}, COLUMNS.map(([status, label], i) => {
       const tasks = stats(p).tasks.filter((t) => t.status === status);
       const move = (t, to, event) => run(async () => { if (to === 'done' && t.status !== 'done') confetti(event?.clientX, event?.clientY); await updateItem('tasks', t.id, { status: to }); });

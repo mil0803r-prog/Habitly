@@ -46,7 +46,7 @@ export const RESOURCES = {
     title: text(160, { required: true }), why: text(2000), kind: oneOf(['meta', 'proposito']),
     category: oneOf(CATEGORIES), target_date: nullable(date), progress: int(0, 100), status: oneOf(['active', 'done']),
   },
-  habits: { name: text(120, { required: true }), category: oneOf(CATEGORIES), days: weekdays, reminder_time: nullable(time) },
+  habits: { name: text(120, { required: true }), category: oneOf(CATEGORIES), days: weekdays, reminder_time: nullable(time), goal_id: ref('goals') },
   notes: { title: text(160), body: text(20000), color: oneOf(['amarillo', 'verde', 'azul', 'rosa', 'morado']), pinned: Boolean },
   transactions: { type: oneOf(['ingreso', 'gasto']), amount, concept: text(160, { required: true }), category: oneOf(CATEGORIES), date },
   pomodoros: { task_id: ref('tasks'), minutes: int(1, 180), date },

@@ -4,7 +4,7 @@ import { mascot, currentMood, phrase } from '../mascot.js';
 import { state, toggleHabit } from '../store.js';
 import { editTask } from '../editors.js';
 import { run, empty, progress, confetti } from '../ui.js';
-import { today, fmt, hhmm, taskDay, parseYmd } from '../dates.js';
+import { today, fmt, hhmm, taskDay, parseYmd, ymd, addDays } from '../dates.js';
 import { taskRow } from './tasks.js';
 
 export function todayView() {
@@ -53,9 +53,32 @@ export function todayView() {
         ])));
 }
 
+/** Cumplimiento de los hábitos en los últimos 7 días; null si aún no toca ninguno */
+function habitPct(habits) {
+  let due = 0, done = 0;
+  for (const x of habits) {
+    const logs = new Set(state.habit_logs.filter((l) => l.habit_id === x.id).map((l) => l.date));
+    const since = x.created_at ? ymd(new Date(x.created_at)) : '';
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(new Date(), -i);
+      const key = ymd(d);
+      // Hoy solo cuenta si ya está hecho: todavía queda día
+      if (!logs.has(key) && (i === 0 || key < since || !x.days.includes(d.getDay()))) continue;
+      due++;
+      if (logs.has(key)) done++;
+    }
+  }
+  return due ? Math.round((done / due) * 100) : null;
+}
+
+/** Promedio entre las tareas (propias y de sus proyectos) y la constancia de sus hábitos */
 export function goalPct(goal) {
+  if (goal.status === 'done') return 100;
   const projects = state.projects.filter((p) => p.goal_id === goal.id).map((p) => p.id);
   const tasks = state.tasks.filter((t) => t.goal_id === goal.id || projects.includes(t.project_id));
-  if (goal.status === 'done') return 100;
-  return tasks.length ? Math.round((tasks.filter((t) => t.status === 'done').length / tasks.length) * 100) : goal.progress;
+  const parts = [
+    tasks.length ? Math.round((tasks.filter((t) => t.status === 'done').length / tasks.length) * 100) : null,
+    habitPct(state.habits.filter((x) => x.goal_id === goal.id)),
+  ].filter((v) => v !== null);
+  return parts.length ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) : goal.progress;
 }
