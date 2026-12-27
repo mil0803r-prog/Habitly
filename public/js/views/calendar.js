@@ -102,6 +102,76 @@ function eventCard(ev, day) {
   return card;
 }
 
+const newTask = (day, from, to) => editTask({}, { start_at: at(day, from).toISOString(), duration_min: to - from });
+const range = (from, to) => `${timeLabel(from)} – ${to === 1440 ? '24:00' : timeLabel(to)}`;
+
+/** Bloque que se dibuja en la rejilla mientras se elige la hora de fin */
+function block(col, from, to, cls = '') {
+  const label = h('b');
+  const el = h(`div.draft${cls}`, { style: { top: `${(from / 60) * HOUR}px` } }, label);
+  const set = (end) => {
+    to = clamp(snap(end), from + SNAP, 1440);
+    el.style.height = `${((to - from) / 60) * HOUR}px`;
+    label.textContent = range(from, to);
+  };
+  set(to);
+  col.append(el);
+  return { el, set, end: () => to };
+}
+
+/** Al tocar: bloque de una hora con un tirador para estirarlo, como en Google Calendar */
+function touchDraft(col, day, from) {
+  document.querySelector('.draft.tap')?.remove();
+  const draft = block(col, from, Math.min(1440, from + 60), '.tap');
+  draft.el.append(
+    h('small', {}, 'Toca para guardar'),
+    h('span.handle', {
+      'aria-label': 'Estirar',
+      onclick: (e) => e.stopPropagation(),
+      onpointerdown: (e) => drag(e, { move: (m) => draft.set(minutesAt(col, m.clientY)), end: () => {} }),
+    }));
+  draft.el.onclick = () => { draft.el.remove(); newTask(day, from, draft.end()); };
+}
+
+/** Mantener el dedo y arrastrar dibuja el bloque; un deslizamiento normal sigue desplazando */
+function holdToDraw(e, col, day) {
+  if (e.target !== col || e.touches.length > 1) return;
+  const start = e.touches[0];
+  let draft = null, from = 0;
+  const timer = setTimeout(() => {
+    document.querySelector('.draft.tap')?.remove();
+    from = clamp(Math.floor(minutesAt(col, start.clientY) / SNAP) * SNAP, 0, 1440 - SNAP);
+    draft = block(col, from, from + 30);
+    navigator.vibrate?.(20);
+  }, 300);
+  const move = (ev) => {
+    const t = ev.touches[0];
+    if (!draft) { if (Math.hypot(t.clientX - start.clientX, t.clientY - start.clientY) > 8) stop(); return; }
+    ev.preventDefault();
+    const scroller = col.closest('.grid-scroll');
+    const box = scroller.getBoundingClientRect();
+    if (t.clientY > Math.min(box.bottom, innerHeight) - 40) scroller.scrollTop += 10;
+    else if (t.clientY < box.top + 40) scroller.scrollTop -= 10;
+    draft.set(minutesAt(col, t.clientY));
+  };
+  const up = (ev) => {
+    stop();
+    if (!draft) return;
+    ev.preventDefault(); // sin el clic que vendría después
+    draft.el.remove();
+    if (ev.type === 'touchend') newTask(day, from, draft.end());
+  };
+  const stop = () => {
+    clearTimeout(timer);
+    col.removeEventListener('touchmove', move);
+    col.removeEventListener('touchend', up);
+    col.removeEventListener('touchcancel', up);
+  };
+  col.addEventListener('touchmove', move, { passive: false });
+  col.addEventListener('touchend', up);
+  col.addEventListener('touchcancel', up);
+}
+
 function dayColumn(date) {
   const day = ymd(date);
   const events = state.tasks.filter((t) => t.start_at && sameDay(new Date(t.start_at), date)).map((task) => {
@@ -109,9 +179,13 @@ function dayColumn(date) {
     const from = s.getHours() * 60 + s.getMinutes();
     return { task, from, to: Math.min(1440, from + task.duration_min) };
   });
+  let pointer = 'mouse';
   const col = h('div.day-col', {
     'data-day': day,
+    ontouchstart: (e) => holdToDraw(e, col, day),
+    oncontextmenu: (e) => pointer === 'touch' && e.preventDefault(),
     onpointerdown: (e) => {
+      pointer = e.pointerType;
       if (e.target !== col || e.pointerType === 'touch' || e.button !== 0) return;
       const from = clamp(Math.floor(minutesAt(col, e.clientY) / SNAP) * SNAP, 0, 1440 - SNAP);
       let to = from + 60;
@@ -126,10 +200,10 @@ function dayColumn(date) {
         end: () => { ghost.remove(); editTask({}, { start_at: at(day, from).toISOString(), duration_min: to - from }); },
       });
     },
-    // En táctil se crea con un toque, sin bloquear el desplazamiento
+    // En táctil un toque deja un bloque que se puede estirar
     onclick: (e) => {
-      if (e.target !== col || e.pointerType !== 'touch') return;
-      editTask({}, { start_at: at(day, Math.floor(minutesAt(col, e.clientY) / 30) * 30).toISOString() });
+      if (e.target !== col || pointer !== 'touch') return;
+      touchDraft(col, day, clamp(Math.floor(minutesAt(col, e.clientY) / 30) * 30, 0, 1440 - SNAP));
     },
     ondragover: (e) => e.preventDefault(),
     ondrop: (e) => {
