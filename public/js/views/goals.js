@@ -6,7 +6,8 @@ import { header, progress, catDot } from '../ui.js';
 import { prettyDate } from '../dates.js';
 import { goalPct } from './today.js';
 
-const TERMS = [['', 'Todas'], ['corto', 'Corto plazo'], ['mediano', 'Mediano plazo']];
+const TERMS = [['', 'Todas'], ['corto', 'Corto'], ['mediano', 'Mediano'], ['largo', 'Largo']];
+const TERM_TAGS = { corto: '⚡ Corto plazo', mediano: '🧭 Mediano plazo', largo: '🏔️ Largo plazo' };
 let term = ''; // filtro elegido; se conserva al volver a la sección
 
 export function goalsView() {
@@ -23,7 +24,7 @@ export function goalsView() {
       const link = { goal_id: g.id, category: g.category };
       return h(`div.card${g.status === 'done' ? '.won' : ''}`, {},
         h('h2', {}, catDot(g.category), h('button.link.goal-title', { onclick: () => editGoal(g) }, g.title), g.status === 'done' && ' 🏆'),
-        g.term && h('span.goal-tag', {}, g.term === 'corto' ? '⚡ Corto plazo' : '🧭 Mediano plazo'),
+        g.term && h('span.goal-tag', {}, TERM_TAGS[g.term]),
         g.why && h('p', {}, g.why),
         progress(pct, g.category),
         h('small', {}, `${pct}%${g.target_date ? ` · para ${prettyDate(g.target_date)}` : ''}`),

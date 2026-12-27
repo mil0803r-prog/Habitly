@@ -44,7 +44,7 @@ export const RESOURCES = {
   },
   projects: { name: text(120, { required: true }), description: text(2000), category: oneOf(CATEGORIES), due_date: nullable(date), goal_id: ref('goals') },
   goals: {
-    title: text(160, { required: true }), why: text(2000), kind: oneOf(['meta', 'financiera', 'proposito']), target_amount: nullable(amount), saved_amount: balance, term: nullable(oneOf(['corto', 'mediano'])),
+    title: text(160, { required: true }), why: text(2000), kind: oneOf(['meta', 'financiera', 'proposito']), target_amount: nullable(amount), saved_amount: balance, term: nullable(oneOf(['corto', 'mediano', 'largo'])),
     category: oneOf(CATEGORIES), target_date: nullable(date), progress: int(0, 100), status: oneOf(['active', 'done']),
   },
   habits: { name: text(120, { required: true }), category: oneOf(CATEGORIES), days: weekdays, reminder_time: nullable(time), goal_id: ref('goals') },

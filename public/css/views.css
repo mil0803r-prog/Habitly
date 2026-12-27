@@ -124,4 +124,4 @@ a.stat { color: inherit; }
 .savings { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; font-size: .9rem; }
 .savings b { font-size: 1.15rem; }
 .cards button.card.new-goal { align-items: center; justify-content: center; min-height: 90px; border: 1.5px dashed var(--line); color: var(--accent); font-weight: 700; }
-.terms { display: inline-flex; margin-bottom: .4rem; }
+.terms { display: inline-flex; flex-wrap: wrap; max-width: 100%; margin-bottom: .4rem; }
