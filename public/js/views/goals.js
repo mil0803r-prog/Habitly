@@ -23,7 +23,9 @@ export function goalsView() {
       const habits = state.habits.filter((x) => x.goal_id === g.id);
       const link = { goal_id: g.id, category: g.category };
       return h(`div.card${g.status === 'done' ? '.won' : ''}`, {},
-        h('h2', {}, catDot(g.category), h('button.link.goal-title', { onclick: () => editGoal(g) }, g.title), g.status === 'done' && ' 🏆'),
+        h('div.goal-head', {},
+          h('h2', {}, catDot(g.category), h('button.link.goal-title', { onclick: () => editGoal(g) }, g.title), g.status === 'done' && ' 🏆'),
+          h('button.pill.goal-edit', { type: 'button', 'aria-label': `Editar ${g.title}`, onclick: () => editGoal(g) }, '✏️ Editar')),
         g.term && h('span.goal-tag', {}, TERM_TAGS[g.term]),
         g.why && h('p', {}, g.why),
         progress(pct, g.category),
