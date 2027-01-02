@@ -113,6 +113,18 @@ export function editGoal(g = {}) {
   ].filter(Boolean), g, money ? { kind: 'financiera' } : {});
 }
 
+/** Enlaza a la meta un proyecto o hábito que ya existe */
+export function linkExisting(res, goal, label) {
+  const where = (x) => state.goals.find((g) => g.id === x.goal_id)?.title;
+  const free = state[res].filter((x) => x.goal_id !== goal.id);
+  formDialog({
+    title: `Enlazar ${label}`,
+    fields: [{ name: 'id', label: `Elige el ${label}`, type: 'select', options: free.map((x) => [x.id, where(x) ? `${x.name} (ahora en: ${where(x)})` : x.name]), value: free[0]?.id }],
+    saveLabel: 'Enlazar',
+    onSave: ({ id }) => updateItem(res, Number(id), { goal_id: goal.id }),
+  });
+}
+
 /** Suma dinero a una meta financiera sin abrir todo el formulario */
 export const addSavings = (g) => formDialog({
   title: `Sumar a “${g.title}”`,
