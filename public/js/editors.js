@@ -67,6 +67,7 @@ export function editTask(task = {}, defaults = {}) {
       { name: 'status', label: 'Estado', type: 'select', advanced: true, options: [['todo', 'Por hacer'], ['doing', 'En curso'], ['done', 'Hecha']], value: t.status, half: true },
       { name: 'project_id', label: 'Proyecto', type: 'select', advanced: true, options: refOptions(state.projects, 'name', 'Ninguno'), value: t.project_id ?? '', half: true },
       { name: 'goal_id', label: 'Meta', type: 'select', advanced: true, options: refOptions(state.goals, 'title', 'Ninguna'), value: t.goal_id ?? '', half: true },
+      { name: 'habit_id', label: 'Hábito', type: 'select', advanced: true, options: refOptions(state.habits, 'name', 'Ninguno'), value: t.habit_id ?? '', half: true },
       { name: 'subtasks', label: 'Pasos', advanced: true, node: subtaskEditor(t.subtasks) },
       { name: 'notes', label: 'Detalles', type: 'textarea', advanced: true, value: t.notes },
     ],
@@ -113,17 +114,23 @@ export function editGoal(g = {}) {
   ].filter(Boolean), g, money ? { kind: 'financiera' } : {});
 }
 
-/** Enlaza a la meta un proyecto o hábito que ya existe */
-export function linkExisting(res, goal, label) {
-  const where = (x) => state.goals.find((g) => g.id === x.goal_id)?.title;
-  const free = state[res].filter((x) => x.goal_id !== goal.id);
+/** Enlaza algo que ya existe: escribe en `field` de cada elemento el id del destino (meta, proyecto o hábito) */
+export function linkExisting(res, field, targetId, label) {
+  const source = { goal_id: ['goals', 'title'], project_id: ['projects', 'name'], habit_id: ['habits', 'name'] }[field];
+  const text = (x) => {
+    const where = state[source[0]].find((s) => s.id === x[field])?.[source[1]];
+    return `${x.title ?? x.name}${where ? ` (ahora en: ${where})` : ''}`;
+  };
+  const free = linkable(res, field, targetId);
   formDialog({
     title: `Enlazar ${label}`,
-    fields: [{ name: 'id', label: `Elige el ${label}`, type: 'select', options: free.map((x) => [x.id, where(x) ? `${x.name} (ahora en: ${where(x)})` : x.name]), value: free[0]?.id }],
+    fields: [{ name: 'id', label: 'Elige cuál', type: 'select', options: free.map((x) => [x.id, text(x)]), value: free[0]?.id }],
     saveLabel: 'Enlazar',
-    onSave: ({ id }) => updateItem(res, Number(id), { goal_id: goal.id }),
+    onSave: ({ id }) => updateItem(res, Number(id), { [field]: targetId }),
   });
 }
+/** Lo que todavía se puede enlazar; las tareas terminadas no se ofrecen */
+export const linkable = (res, field, targetId) => state[res].filter((x) => x[field] !== targetId && x.status !== (res === 'tasks' ? 'done' : null));
 
 /** Suma dinero a una meta financiera sin abrir todo el formulario */
 export const addSavings = (g) => formDialog({

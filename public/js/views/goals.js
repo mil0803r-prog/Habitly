@@ -1,7 +1,7 @@
 import { h } from '../dom.js';
 import { state } from '../store.js';
-import { editGoal, editProject, editHabit, addSavings, linkExisting } from '../editors.js';
-import { openProject, projectPct, habitPill, money } from './links.js';
+import { editGoal, editProject, editHabit, addSavings } from '../editors.js';
+import { openProject, projectPct, habitPill, money, linkButton, taskLinks } from './links.js';
 import { header, progress, catDot } from '../ui.js';
 import { prettyDate } from '../dates.js';
 import { goalPct } from './today.js';
@@ -25,9 +25,6 @@ export function goalsView() {
       const projects = state.projects.filter((p) => p.goal_id === g.id);
       const habits = state.habits.filter((x) => x.goal_id === g.id);
       const link = { goal_id: g.id, category: g.category };
-      // Solo se ofrece enlazar si queda algo fuera de esta meta
-      const attach = (res, label) => state[res].some((x) => x.goal_id !== g.id)
-        && h('button.pill.add', { type: 'button', onclick: () => linkExisting(res, g, label) }, '🔗 Enlazar');
       return h(`div.card.goal-card${g.status === 'done' ? '.won' : ''}`, { style: { '--goal': colorOf(g) } },
         h('div.goal-head', {},
           h('h2', {}, catDot(g.category), h('button.link.goal-title', { onclick: () => editGoal(g) }, g.title), g.status === 'done' && ' 🏆'),
@@ -44,12 +41,13 @@ export function goalsView() {
           h('div.pills', {},
             projects.map((p) => h(`button.pill.cat-${p.category}`, { type: 'button', onclick: () => openProject(p.id) }, `${p.name} · ${projectPct(p)}%`)),
             h('button.pill.add', { type: 'button', onclick: () => editProject(link) }, '+ Proyecto'),
-            attach('projects', 'proyecto'))),
+            linkButton('projects', 'goal_id', g.id, 'proyecto'))),
         h('div.linked', {},
           h('b', {}, 'Hábitos'),
           h('div.pills', {}, habits.map(habitPill),
             h('button.pill.add', { type: 'button', onclick: () => editHabit(link) }, '+ Hábito'),
-            attach('habits', 'hábito'))));
+            linkButton('habits', 'goal_id', g.id, 'hábito'))),
+        taskLinks('goal_id', g.id, { category: g.category }));
     }))];
   };
   const draw = () => root.replaceChildren(...[

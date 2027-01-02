@@ -3,7 +3,7 @@ import { state, toggleHabit } from '../store.js';
 import { editHabit } from '../editors.js';
 import { run, header, empty, catDot, confetti } from '../ui.js';
 import { ymd, addDays, startOfWeek, today, fmt } from '../dates.js';
-import { goalTag } from './links.js';
+import { goalTag, taskLinks } from './links.js';
 
 function streak(habit, done) {
   let count = 0;
@@ -35,6 +35,7 @@ export function habitsView() {
           }, h('small', {}, fmt(d, { weekday: 'narrow' })), h('b', {}, d.getDate()));
         })),
         h(`div.heat.cat-${x.category}`, { title: 'Últimas 16 semanas' },
-          Array.from({ length: 16 * 7 }, (_, i) => { const key = ymd(addDays(heatStart, i)); return h(`i${done.has(key) ? '.on' : ''}${key > today() ? '.future' : ''}`, { title: key }); })));
+          Array.from({ length: 16 * 7 }, (_, i) => { const key = ymd(addDays(heatStart, i)); return h(`i${done.has(key) ? '.on' : ''}${key > today() ? '.future' : ''}`, { title: key }); })),
+        taskLinks('habit_id', x.id, { category: x.category }));
     }) : empty('plant', 'Siembra tu primer hábito', 'Márcalo cada día y mira crecer tu racha.'));
 }

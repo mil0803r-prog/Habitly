@@ -40,7 +40,7 @@ export const RESOURCES = {
     priority: oneOf(['alta', 'media', 'baja']), status: oneOf(['todo', 'doing', 'done']),
     due_date: nullable(date), start_at: nullable(datetime), duration_min: int(15, 1440),
     reminder_min: nullable(int(0, 10080)), repeat: oneOf(['none', 'daily', 'weekly', 'monthly']),
-    subtasks, project_id: ref('projects'), goal_id: ref('goals'),
+    subtasks, project_id: ref('projects'), goal_id: ref('goals'), habit_id: ref('habits'),
   },
   projects: { name: text(120, { required: true }), description: text(2000), category: oneOf(CATEGORIES), due_date: nullable(date), goal_id: ref('goals') },
   goals: {
@@ -101,7 +101,7 @@ function nextOccurrence(task) {
   };
   return {
     title: task.title, notes: task.notes, category: task.category, priority: task.priority,
-    project_id: task.project_id, goal_id: task.goal_id, duration_min: task.duration_min,
+    project_id: task.project_id, goal_id: task.goal_id, habit_id: task.habit_id, duration_min: task.duration_min,
     reminder_min: task.reminder_min, repeat: task.repeat,
     subtasks: task.subtasks.map((s) => ({ ...s, done: false })),
     start_at: task.start_at ? step(task.start_at) : null,

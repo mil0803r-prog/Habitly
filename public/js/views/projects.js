@@ -3,7 +3,7 @@ import { state, updateItem } from '../store.js';
 import { editProject, editTask, editHabit } from '../editors.js';
 import { run, header, empty, progress, catDot, confetti } from '../ui.js';
 import { prettyDate } from '../dates.js';
-import { takeWanted, goalTag, habitPill } from './links.js';
+import { takeWanted, goalTag, habitPill, linkButton } from './links.js';
 
 let openId = null;
 const COLUMNS = [['todo', 'Por hacer'], ['doing', 'En curso'], ['done', 'Hecho']];
@@ -36,7 +36,8 @@ export function projectsView() {
     header(p.name,
       h('button.btn.ghost', { onclick: () => { openId = null; draw(); } }, '‹ Proyectos'),
       h('button.btn.ghost', { onclick: () => editProject(p) }, 'Editar'),
-      h('button.btn', { onclick: () => editTask({}, { project_id: p.id, category: p.category }) }, '+ Tarea')),
+      h('button.btn', { onclick: () => editTask({}, { project_id: p.id, category: p.category }) }, '+ Tarea'),
+      linkButton('tasks', 'project_id', p.id, 'tarea')),
     progress(stats(p).pct, p.category),
     h('div.card.linked', {},
       goalTag(p.goal_id) ?? h('button.pill.add', { type: 'button', onclick: () => editProject(p) }, '+ Conectar a una meta'),

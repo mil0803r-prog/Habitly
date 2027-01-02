@@ -130,3 +130,9 @@ a.stat { color: inherit; }
 .goal-edit { flex: none; }
 .cards .card.goal-card { border: 2px solid var(--goal); border-top-width: 7px; }
 .goal-card .goal-head .dot, .goal-card .progress i { --c: var(--goal); }
+.task-pill { padding: 0 .75rem 0 .35rem; max-width: 100%; }
+.task-pill button { display: inline-flex; align-items: center; min-height: 34px; text-align: left; font: inherit; color: inherit; overflow-wrap: anywhere; }
+.task-pill button[role=checkbox] { min-width: 28px; justify-content: center; }
+.task-pill.on button:last-child { text-decoration: line-through; opacity: .6; }
+.habit .linked { margin-top: .9rem; }
+.pill.add { white-space: nowrap; }
