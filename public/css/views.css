@@ -128,3 +128,5 @@ a.stat { color: inherit; }
 .goal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .6rem; }
 .goal-head h2 { margin: 0; }
 .goal-edit { flex: none; }
+.cards .card.goal-card { border: 2px solid var(--goal); border-top-width: 7px; }
+.goal-card .goal-head .dot, .goal-card .progress i { --c: var(--goal); }

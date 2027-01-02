@@ -9,6 +9,9 @@ import { goalPct } from './today.js';
 const TERMS = [['', 'Todas'], ['corto', 'Corto'], ['mediano', 'Mediano'], ['largo', 'Largo']];
 const TERM_TAGS = { corto: '⚡ Corto plazo', mediano: '🧭 Mediano plazo', largo: '🏔️ Largo plazo' };
 let term = ''; // filtro elegido; se conserva al volver a la sección
+// Un color propio por meta, repartido por orden de creación para que las vecinas no se repitan
+const COLORS = ['#f59e0b', '#06b6d4', '#ec4899', '#22c55e', '#8b5cf6', '#ef4444', '#3b82f6', '#eab308'];
+const colorOf = (goal) => COLORS[state.goals.filter((g) => g.id < goal.id).length % COLORS.length];
 
 export function goalsView() {
   const root = h('section');
@@ -22,7 +25,7 @@ export function goalsView() {
       const projects = state.projects.filter((p) => p.goal_id === g.id);
       const habits = state.habits.filter((x) => x.goal_id === g.id);
       const link = { goal_id: g.id, category: g.category };
-      return h(`div.card${g.status === 'done' ? '.won' : ''}`, {},
+      return h(`div.card.goal-card${g.status === 'done' ? '.won' : ''}`, { style: { '--goal': colorOf(g) } },
         h('div.goal-head', {},
           h('h2', {}, catDot(g.category), h('button.link.goal-title', { onclick: () => editGoal(g) }, g.title), g.status === 'done' && ' 🏆'),
           h('button.pill.goal-edit', { type: 'button', 'aria-label': `Editar ${g.title}`, onclick: () => editGoal(g) }, '✏️ Editar')),
