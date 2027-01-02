@@ -5,7 +5,7 @@ import { header, empty, catDot } from '../ui.js';
 import { ymd, addMonths, fmt, prettyDate } from '../dates.js';
 
 let month = new Date();
-const money = (n) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: state.user.currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: ['COP', 'CLP'].includes(state.user.currency) ? 0 : 2 }).format(n);
+const money = (n) => new Intl.NumberFormat(state.user.currency === 'PEN' ? 'es-PE' : 'es-CO', { style: 'currency', currency: state.user.currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: ['COP', 'CLP'].includes(state.user.currency) ? 0 : 2 }).format(n);
 const sum = (list, type) => list.filter((t) => t.type === type).reduce((s, t) => s + t.amount, 0);
 const ofMonth = (d) => state.transactions.filter((t) => t.date.startsWith(ymd(d).slice(0, 7)));
 

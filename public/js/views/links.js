@@ -4,7 +4,7 @@ import { state, toggleHabit } from '../store.js';
 import { run, confetti } from '../ui.js';
 import { today, parseYmd } from '../dates.js';
 
-export const money = (n) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: state.user.currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: ['COP', 'CLP'].includes(state.user.currency) ? 0 : 2 }).format(n);
+export const money = (n) => new Intl.NumberFormat(state.user.currency === 'PEN' ? 'es-PE' : 'es-CO', { style: 'currency', currency: state.user.currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: ['COP', 'CLP'].includes(state.user.currency) ? 0 : 2 }).format(n);
 
 let wanted = null;
 /** Abre el tablero de un proyecto desde cualquier sección */
